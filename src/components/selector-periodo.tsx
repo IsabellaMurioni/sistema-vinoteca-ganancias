@@ -2,16 +2,32 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Check, ChevronDown, LoaderCircle } from "lucide-react";
+import { CalendarDays, ChevronDown, LoaderCircle } from "lucide-react";
 
-export type OpcionPeriodo = { valor: string; nombre: string; detalle?: string };
+const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-export function SelectorPeriodo({ opciones, actual }: { opciones: OpcionPeriodo[]; actual: string }) {
+/**
+ * Filtro de período: arriba se elige el año (2026, 2027…) y abajo el año completo o un mes.
+ * Valores: "2026" para el año, "2026-11" para un mes.
+ */
+export function SelectorPeriodo({
+  anios,
+  actual,
+  nombre,
+  desde,
+  hoy,
+}: {
+  anios: number[];
+  actual: string;
+  nombre: string;
+  desde: string; // primer mes con datos, "2026-01"
+  hoy: string; // mes en curso, "2026-12"
+}) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
+  const [anio, setAnio] = useState(Number(actual.slice(0, 4)));
   const [cargando, startTransition] = useTransition();
   const caja = useRef<HTMLDivElement>(null);
-  const elegida = opciones.find((o) => o.valor === actual) ?? opciones[0];
 
   useEffect(() => {
     if (!abierto) return;
@@ -28,47 +44,87 @@ export function SelectorPeriodo({ opciones, actual }: { opciones: OpcionPeriodo[
 
   const elegir = (valor: string) => {
     setAbierto(false);
-    startTransition(() => router.push(valor === "anual" ? "/?periodo=anual" : `/?periodo=${valor}`, { scroll: false }));
+    startTransition(() => router.push(`/?periodo=${valor}`, { scroll: false }));
+  };
+
+  const abrir = () => {
+    setAnio(Number(actual.slice(0, 4)));
+    setAbierto((a) => !a);
   };
 
   return (
     <div ref={caja} className="relative">
       <button
         type="button"
-        onClick={() => setAbierto((a) => !a)}
-        aria-haspopup="listbox"
+        onClick={abrir}
+        aria-haspopup="dialog"
         aria-expanded={abierto}
         className="flex h-12 items-center gap-2 rounded-full bg-pill pl-4 pr-3 text-sm font-bold transition hover:bg-[#e6e9ee]"
       >
         {cargando ? <LoaderCircle size={18} className="animate-spin" /> : <CalendarDays size={18} strokeWidth={1.8} />}
-        {elegida.nombre}
+        {nombre}
         <ChevronDown size={16} className={`transition ${abierto ? "rotate-180" : ""}`} />
       </button>
 
       {abierto && (
-        <ul
-          role="listbox"
-          className="absolute left-0 z-40 mt-2 max-h-[70vh] w-56 md:left-auto md:right-0 overflow-y-auto rounded-2xl border border-black/5 bg-white p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.15)]"
+        <div
+          role="dialog"
+          aria-label="Elegir período"
+          className="absolute left-0 z-40 mt-2 w-[300px] rounded-[22px] border border-black/5 bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,0.15)] md:left-auto md:right-0"
         >
-          {opciones.map((o, i) => (
-            <li key={o.valor}>
-              {i === 1 && <div className="mx-3 my-1 border-t border-[#f0f1f4]" />}
+          {/* Años */}
+          <div className="flex gap-1 rounded-full bg-pill p-1">
+            {anios.map((a) => (
               <button
+                key={a}
                 type="button"
-                role="option"
-                aria-selected={o.valor === actual}
-                onClick={() => elegir(o.valor)}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition hover:bg-pill ${o.valor === actual ? "bg-pill" : ""}`}
+                onClick={() => setAnio(a)}
+                className={`flex-1 rounded-full py-2 text-sm font-bold transition ${a === anio ? "bg-white shadow-sm" : "text-gris hover:text-tinta"}`}
               >
-                <span>
-                  {o.nombre}
-                  {o.detalle && <span className="ml-2 text-xs font-semibold text-gris">{o.detalle}</span>}
-                </span>
-                {o.valor === actual && <Check size={16} />}
+                {a}
               </button>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </div>
+
+          {/* Año completo */}
+          <button
+            type="button"
+            onClick={() => elegir(String(anio))}
+            className={`mt-3 w-full rounded-2xl px-4 py-3 text-left text-sm font-bold transition ${actual === String(anio) ? "bg-tinta text-white" : "bg-pill hover:bg-[#e6e9ee]"}`}
+          >
+            Año completo {anio}
+            {String(anio) === hoy.slice(0, 4) && <span className="ml-2 text-xs font-semibold opacity-60">en curso</span>}
+          </button>
+
+          {/* Meses */}
+          <p className="mb-2 mt-4 px-1 text-xs font-bold uppercase tracking-wide text-gris">Meses de {anio}</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {MESES.map((m, i) => {
+              const valor = `${anio}-${String(i + 1).padStart(2, "0")}`;
+              const hayDatos = valor >= desde && valor <= hoy;
+              const elegido = valor === actual;
+              return (
+                <button
+                  key={valor}
+                  type="button"
+                  disabled={!hayDatos}
+                  onClick={() => elegir(valor)}
+                  className={`relative rounded-xl py-2.5 text-sm font-bold transition ${
+                    elegido ? "bg-tinta text-white" : hayDatos ? "hover:bg-pill" : "cursor-not-allowed text-[#c9ccd2]"
+                  }`}
+                >
+                  {m}
+                  {valor === hoy && (
+                    <span className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${elegido ? "bg-white" : "bg-[#e0a43a]"}`} title="En curso" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 px-1 text-[11px] font-semibold text-gris">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#e0a43a]" /> mes en curso
+          </p>
+        </div>
       )}
     </div>
   );

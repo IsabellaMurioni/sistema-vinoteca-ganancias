@@ -67,3 +67,17 @@ input::-ms-clear {
   -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.06) inset;
   transition: background-color 9999s ease-out 0s;
 }
+
+/* Barra de desplazamiento fina y moderna para listas largas */
+.barra-moderna {
+  scrollbar-width: thin;
+  scrollbar-color: #c9ced6 transparent;
+}
+.barra-moderna::-webkit-scrollbar { width: 10px; height: 10px; }
+.barra-moderna::-webkit-scrollbar-track { background: transparent; margin: 8px; }
+.barra-moderna::-webkit-scrollbar-thumb {
+  background: #d3d7de;
+  border-radius: 999px;
+  border: 3px solid #fff;
+}
+.barra-moderna::-webkit-scrollbar-thumb:hover { background: #a9afb9; }

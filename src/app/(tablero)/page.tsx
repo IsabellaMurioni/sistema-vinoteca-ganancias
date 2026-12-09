@@ -7,11 +7,12 @@ import { calcularAvisos } from "@/lib/avisos";
 import { nombreMes, pesos, porcentaje } from "@/lib/formato";
 import { Encabezado } from "@/components/encabezado";
 import { GraficoResultado } from "@/components/grafico-resultado";
-import { SelectorPeriodo, type OpcionPeriodo } from "@/components/selector-periodo";
+import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Avisos } from "@/components/avisos";
 import { GastosPorGrupo } from "@/components/gastos-por-grupo";
 
-const ANIO = 2026;
+const PRIMER_ANIO = 2026; // los datos arrancan en enero 2026
+const PRIMER_MES = "2026-01";
 const ZONA = "America/Argentina/Buenos_Aires";
 
 export default function ResumenPage({ searchParams }: PageProps<"/">) {
@@ -54,44 +55,50 @@ function sumar(meses: Mes[]): Mes {
 
 async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   await connection(); // datos siempre frescos
-  const [meses, sync, params] = await Promise.all([estadoDeResultados(ANIO), ultimaSincronizacion(), searchParams]);
-  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: ZONA }).slice(0, 7);
+  const params = await searchParams;
+  const fechaHoy = new Date().toLocaleDateString("en-CA", { timeZone: ZONA }); // "2026-12-09"
+  const hoy = fechaHoy.slice(0, 7);
+  const anioActual = Number(hoy.slice(0, 4));
+  const anios = Array.from({ length: anioActual - PRIMER_ANIO + 1 }, (_, i) => PRIMER_ANIO + i);
 
-  // Período elegido: un mes ("2026-11") o el año ("anual"). Por defecto, el último mes cerrado.
-  const pedido = typeof params.periodo === "string" ? params.periodo : undefined;
-  const ultimoCerrado = meses.filter((m) => m.mes < hoy).at(-1)?.mes ?? meses.at(-1)?.mes ?? "anual";
-  const periodo = pedido === "anual" || meses.some((m) => m.mes === pedido) ? pedido! : ultimoCerrado;
-  const esAnual = periodo === "anual";
+  // Período elegido: un mes ("2026-11") o un año ("2026"). Por defecto, el último mes cerrado.
+  const pedido = typeof params.periodo === "string" ? params.periodo : "";
+  const valido = /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(pedido) && pedido.slice(0, 7) >= String(PRIMER_ANIO) && pedido.slice(0, 7) <= hoy;
+  const mesAnterior = hoy.endsWith("-01") ? `${anioActual - 1}-12` : `${anioActual}-${String(Number(hoy.slice(5)) - 1).padStart(2, "0")}`;
+  const periodo = valido ? pedido : mesAnterior >= PRIMER_MES ? mesAnterior : hoy;
+  const esAnual = periodo.length === 4;
+  const anio = Number(periodo.slice(0, 4));
 
-  const datos = esAnual ? sumar(meses) : meses.find((m) => m.mes === periodo)!;
-  const nombrePeriodo = esAnual ? `Año ${ANIO}` : `${nombreMes(periodo, true)} ${ANIO}`;
-  const desde = esAnual ? `${ANIO}-01-01` : `${periodo}-01`;
-  const hasta = esAnual ? `${ANIO}-12-31` : ultimoDia(periodo);
+  const [meses, sync] = await Promise.all([estadoDeResultados(anio), ultimaSincronizacion()]);
+  const datos = esAnual ? sumar(meses) : (meses.find((m) => m.mes === periodo) ?? { ...sumar([]), mes: periodo });
+  const nombrePeriodo = esAnual ? `Año ${anio}` : `${nombreMes(periodo, true)} ${anio}`;
+  const desde = esAnual ? `${anio}-01-01` : `${periodo}-01`;
+  const hasta = esAnual ? `${anio}-12-31` : ultimoDia(periodo);
   const movs = await movimientos(desde, hasta);
-  const avisos = calcularAvisos(meses, periodo, hoy);
+  const avisos = calcularAvisos(meses, esAnual ? "anual" : periodo, hoy);
   const egresos = egresosDe(datos);
   const gano = datos.ganancia >= 0;
 
-  const opciones: OpcionPeriodo[] = [
-    { valor: "anual", nombre: `Año ${ANIO}` },
-    ...[...meses].reverse().map((m) => ({
-      valor: m.mes,
-      nombre: `${nombreMes(m.mes, true)} ${ANIO}`,
-      detalle: m.mes === hoy ? "en curso" : undefined,
-    })),
-  ];
+  // Período en curso: todavía no terminó, así que no se dice si ganamos o perdimos.
+  const enCurso = esAnual ? anio === anioActual : periodo === hoy;
+  const diaHoy = Number(fechaHoy.slice(8, 10));
+  const diasDelMes = Number(ultimoDia(hoy).slice(8, 10));
+  const avance = esAnual ? (Number(hoy.slice(5)) - 1 + diaHoy / diasDelMes) / 12 : diaHoy / diasDelMes;
+  const textoAvance = esAnual
+    ? `${nombreMes(hoy, true)}, mes ${Number(hoy.slice(5))} de 12`
+    : `Día ${diaHoy} de ${diasDelMes}`;
 
   return (
     <>
       <Encabezado titulo="Resumen">
-        <SelectorPeriodo opciones={opciones} actual={periodo} />
+        <SelectorPeriodo anios={anios} actual={periodo} nombre={nombrePeriodo} desde={PRIMER_MES} hoy={hoy} />
         <Avisos avisos={avisos} periodo={nombrePeriodo} />
       </Encabezado>
 
       {/* Fila 1: gráfico del año + resultado del período */}
       <div className="grid gap-x-6 gap-y-10 lg:grid-cols-[1.3fr_1fr]">
         <section className="flex flex-col">
-          <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Resultado {ANIO}</h2>
+          <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Resultado {anio}</h2>
           <div className="flex-1">
             <GraficoResultado
               destacado={esAnual ? undefined : nombreMes(periodo, true)}
@@ -111,16 +118,43 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
             <div className="absolute inset-x-6 -bottom-3 h-full rounded-[28px] bg-[#ececec]" aria-hidden />
             <div className="relative flex h-full flex-col overflow-hidden rounded-[28px] bg-[#222] px-7 pb-7 pt-7 text-white">
               <TarjetasDecorativas />
-              <p className="relative text-[15px] font-semibold text-white/60">
-                {esAnual ? "En lo que va del año" : periodo === hoy ? "En lo que va del mes" : "En el mes"}
-              </p>
-              <p className="relative mt-2 text-[30px] font-bold leading-[1.2] tracking-tight">
-                <span className={`inline-block -rotate-2 rounded-xl border-2 px-2 text-[26px] font-extrabold italic ${gano ? "border-[#8fe0ad] text-[#8fe0ad]" : "border-[#ff9a92] text-[#ff9a92]"}`}>
-                  {gano ? "ganamos" : "perdimos"}
-                </span>{" "}
-                <span className="whitespace-nowrap">{pesos(Math.abs(datos.ganancia))}</span>
-              </p>
-              <dl className="relative mt-6 grid max-w-[340px] grid-cols-3 gap-3 text-sm">
+              {enCurso ? (
+                <>
+                  <div className="relative flex flex-wrap items-center gap-2">
+                    <p className="text-[15px] font-semibold text-white/60">Resultado parcial</p>
+                    <span className="flex items-center gap-1.5 rounded-full bg-[#f5d37a]/15 px-2.5 py-1 text-xs font-bold text-[#f5d37a]">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#f5d37a]" />
+                      {esAnual ? "año en curso" : "mes en curso"}
+                    </span>
+                  </div>
+                  <p className="relative mt-2 whitespace-nowrap text-[34px] font-bold leading-[1.2] tracking-tight">
+                    {datos.ganancia < 0 ? "− " : ""}{pesos(Math.abs(datos.ganancia))}
+                  </p>
+                  <p className="relative mt-1 max-w-[320px] text-xs font-semibold text-white/50">
+                    Ventas menos egresos anotados hasta hoy. El resultado se sabe cuando {esAnual ? "termine el año" : "cierre el mes"}.
+                  </p>
+                  <div className="relative mt-4 max-w-[340px]">
+                    <div className="flex justify-between text-[11px] font-bold text-white/55">
+                      <span>{textoAvance}</span>
+                      <span>{porcentaje(avance)}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div className="h-full rounded-full bg-[#f5d37a]" style={{ width: `${Math.min(100, avance * 100)}%` }} />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="relative text-[15px] font-semibold text-white/60">{esAnual ? "En el año" : "En el mes"}</p>
+                  <p className="relative mt-2 text-[30px] font-bold leading-[1.2] tracking-tight">
+                    <span className={`inline-block -rotate-2 rounded-xl border-2 px-2 text-[26px] font-extrabold italic ${gano ? "border-[#8fe0ad] text-[#8fe0ad]" : "border-[#ff9a92] text-[#ff9a92]"}`}>
+                      {gano ? "ganamos" : "perdimos"}
+                    </span>{" "}
+                    <span className="whitespace-nowrap">{pesos(Math.abs(datos.ganancia))}</span>
+                  </p>
+                </>
+              )}
+              <dl className="relative mt-auto grid max-w-[340px] grid-cols-3 gap-3 pt-6 text-sm">
                 <div>
                   <dt className="text-xs font-semibold text-white/50">Ventas</dt>
                   <dd className="mt-0.5 font-bold">{pesos(datos.ventas)}</dd>
@@ -129,15 +163,21 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
                   <dt className="text-xs font-semibold text-white/50">Egresos</dt>
                   <dd className="mt-0.5 font-bold">{pesos(egresos)}</dd>
                 </div>
-                <div>
-                  <dt className="text-xs font-semibold text-white/50">Margen</dt>
-                  <dd className={`mt-0.5 font-bold ${gano ? "text-[#8fe0ad]" : "text-[#ff9a92]"}`}>{porcentaje(datos.ganancia / datos.ventas)}</dd>
-                </div>
+                {enCurso && !esAnual ? (
+                  <div>
+                    <dt className="text-xs font-semibold text-white/50">Venta por día</dt>
+                    <dd className="mt-0.5 font-bold">{pesos(datos.ventas / diaHoy)}</dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt className="text-xs font-semibold text-white/50">Margen</dt>
+                    <dd className={`mt-0.5 font-bold ${enCurso ? "" : gano ? "text-[#8fe0ad]" : "text-[#ff9a92]"}`}>{porcentaje(datos.ganancia / datos.ventas)}</dd>
+                  </div>
+                )}
               </dl>
               <a
                 href="#estado"
-                className="relative mt-auto inline-block self-start rounded-full bg-[#bfdcf7] px-6 py-3 text-sm font-bold text-tinta shadow-[0_6px_16px_rgba(0,0,0,0.35)] transition hover:bg-[#d3e7fa]"
-                style={{ marginTop: "max(1.75rem, auto)" }}
+                className="relative mt-7 inline-block self-start rounded-full bg-[#bfdcf7] px-6 py-3 text-sm font-bold text-tinta shadow-[0_6px_16px_rgba(0,0,0,0.35)] transition hover:bg-[#d3e7fa]"
               >
                 Ver estado de resultados
               </a>
@@ -171,7 +211,7 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
             </thead>
             <tbody>
               {meses.map((m) => {
-                const color = m.ganancia >= 0 ? "text-gana" : "text-pierde";
+                const color = m.mes === hoy ? "text-tinta" : m.ganancia >= 0 ? "text-gana" : "text-pierde";
                 const activo = m.mes === periodo;
                 const href = `/?periodo=${m.mes}`;
                 return (
@@ -183,7 +223,7 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
                         </span>
                         <span>
                           <span className="block font-bold">{nombreMes(m.mes, true)}</span>
-                          <span className="block text-xs font-semibold text-gris">{m.mes === hoy ? "en curso" : ANIO}</span>
+                          <span className="block text-xs font-semibold text-gris">{m.mes === hoy ? "en curso" : anio}</span>
                         </span>
                       </Link>
                     </td>
@@ -201,7 +241,7 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
 
       {/* Estado de resultados completo */}
       <section id="estado" className="mt-14 scroll-mt-6">
-        <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Estado de resultados {ANIO}</h2>
+        <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Estado de resultados {anio}</h2>
         <div className="overflow-x-auto rounded-[24px] bg-pill p-2">
           <table className="w-full min-w-[980px] border-separate border-spacing-0 rounded-[18px] bg-white text-sm tabular-nums">
             <thead>

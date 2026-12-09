@@ -127,17 +127,17 @@ function DetalleGrupo({
         aria-modal="true"
         aria-label={`Gastos de ${grupo}`}
         onMouseDown={(e) => e.stopPropagation()}
-        className="flex max-h-[92dvh] w-full max-w-[720px] flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[0_30px_80px_rgba(0,0,0,0.3)] sm:rounded-[28px]"
+        className="flex max-h-[92dvh] w-full max-w-[900px] flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[0_30px_80px_rgba(0,0,0,0.3)] sm:rounded-[28px]"
       >
-        <div className={`flex items-start justify-between gap-4 p-6 ${fondo}`}>
-          <div className="flex items-center gap-4">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm">
-              <Icono size={22} strokeWidth={1.9} />
+        <div className={`flex items-start justify-between gap-4 px-7 py-7 sm:px-10 sm:py-9 ${fondo}`}>
+          <div className="flex items-center gap-5">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-white shadow-sm">
+              <Icono size={28} strokeWidth={1.8} />
             </span>
             <div>
               <p className="text-xs font-bold uppercase tracking-wide text-black/45">{grupo} · {periodo}</p>
-              <p className="text-[26px] font-extrabold leading-tight tracking-tight">{pesos(total)}</p>
-              <p className="text-sm font-semibold text-[#4a5361]">
+              <p className="mt-1 text-[34px] font-extrabold leading-tight tracking-tight">{pesos(total)}</p>
+              <p className="mt-1 text-[15px] font-semibold text-[#4a5361]">
                 <span className={texto}>{pct(total / ventas)}</span> de las ventas · {descripcion}
               </p>
             </div>
@@ -148,15 +148,15 @@ function DetalleGrupo({
         </div>
 
         {movimientos.length === 0 ? (
-          <p className="p-10 text-center text-sm font-semibold text-gris">No hay gastos de {grupo} en este período.</p>
+          <p className="px-10 py-16 text-center text-[15px] font-semibold text-gris">No hay gastos de {grupo} en este período.</p>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col">
             {/* Resumen por concepto: tocá uno para filtrar */}
-            <div className="flex flex-wrap gap-2 border-b border-[#f0f1f4] px-6 py-4">
+            <div className="barra-moderna flex max-h-[132px] shrink-0 flex-wrap gap-2 overflow-y-auto border-b border-[#f0f1f4] px-7 py-5 sm:px-10">
               <button
                 type="button"
                 onClick={() => setFiltro(null)}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${filtro === null ? "bg-tinta text-white" : "bg-pill hover:bg-[#e6e9ee]"}`}
+                className={`rounded-full px-4 py-2 text-[13px] font-bold transition ${filtro === null ? "bg-tinta text-white" : "bg-pill hover:bg-[#e6e9ee]"}`}
               >
                 Todos · {movimientos.length}
               </button>
@@ -165,7 +165,7 @@ function DetalleGrupo({
                   key={concepto}
                   type="button"
                   onClick={() => setFiltro(filtro === concepto ? null : concepto)}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${filtro === concepto ? "bg-tinta text-white" : "bg-pill hover:bg-[#e6e9ee]"}`}
+                  className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold transition ${filtro === concepto ? "bg-tinta text-white" : "bg-pill hover:bg-[#e6e9ee]"}`}
                 >
                   <span className={`h-2 w-2 rounded-full ${punto}`} />
                   {concepto} · {pesos(x.total)}
@@ -173,36 +173,46 @@ function DetalleGrupo({
               ))}
             </div>
 
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-white">
+            <div
+              className="barra-moderna min-h-0 flex-1 overflow-y-auto"
+              style={lista.length > 10 ? { maxHeight: 10 * 57 + 46 } : undefined}
+            >
+            <table className="w-full text-[15px]">
+              <thead className="sticky top-0 z-10 bg-white">
                 <tr className="text-left text-xs font-semibold text-gris">
-                  <th className="px-6 py-3 font-semibold">Fecha</th>
-                  <th className="py-3 font-semibold">Concepto</th>
-                  <th className="hidden py-3 font-semibold sm:table-cell">Comprobante</th>
-                  <th className="px-6 py-3 text-right font-semibold">Importe</th>
+                  <th className="px-7 py-4 sm:px-10 font-semibold">Fecha</th>
+                  <th className="py-4 font-semibold">Concepto</th>
+                  <th className="hidden py-4 font-semibold sm:table-cell">Comprobante</th>
+                  <th className="px-7 py-4 sm:px-10 text-right font-semibold">Importe</th>
                 </tr>
               </thead>
               <tbody>
                 {lista.map((m) => (
                   <tr key={m.id} className="border-t border-[#f5f6f8]">
-                    <td className="whitespace-nowrap px-6 py-3 font-semibold tabular-nums text-[#4a5361]">{fecha(m.fecha)}</td>
-                    <td className="py-3 font-bold">
+                    <td className="whitespace-nowrap px-7 py-4 sm:px-10 font-semibold tabular-nums text-[#4a5361]">{fecha(m.fecha)}</td>
+                    <td className="py-4 font-bold">
                       {m.concepto}
                       <span className="block text-xs font-semibold text-gris sm:hidden">{m.comprobante}</span>
                     </td>
-                    <td className="hidden py-3 font-medium tabular-nums text-gris sm:table-cell">{m.comprobante}</td>
-                    <td className={`whitespace-nowrap px-6 py-3 text-right font-bold tabular-nums ${m.importe < 0 ? "text-gana" : ""}`}>{pesos(m.importe)}</td>
+                    <td className="hidden py-4 font-medium tabular-nums text-gris sm:table-cell">{m.comprobante}</td>
+                    <td className={`whitespace-nowrap px-7 py-4 sm:px-10 text-right font-bold tabular-nums ${m.importe < 0 ? "text-gana" : ""}`}>{pesos(m.importe)}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot>
+              <tfoot className="sticky bottom-0 bg-white">
                 <tr className="border-t-2 border-[#eceef2]">
-                  <td colSpan={2} className="px-6 py-3 text-sm font-extrabold sm:hidden">Total</td>
-                  <td colSpan={3} className="hidden px-6 py-3 text-sm font-extrabold sm:table-cell">Total{filtro ? ` de ${filtro}` : ""}</td>
-                  <td className="whitespace-nowrap px-6 py-3 text-right text-sm font-extrabold tabular-nums">{pesos(lista.reduce((s, m) => s + m.importe, 0))}</td>
+                  <td colSpan={2} className="px-7 py-4 sm:px-10 text-sm font-extrabold sm:hidden">Total</td>
+                  <td colSpan={3} className="hidden px-7 py-4 sm:px-10 text-sm font-extrabold sm:table-cell">Total{filtro ? ` de ${filtro}` : ""}</td>
+                  <td className="whitespace-nowrap px-7 py-4 sm:px-10 text-right text-sm font-extrabold tabular-nums">{pesos(lista.reduce((s, m) => s + m.importe, 0))}</td>
                 </tr>
               </tfoot>
             </table>
+            </div>
+            {lista.length > 10 && (
+              <p className="shrink-0 border-t border-[#f0f1f4] px-7 py-3 text-xs font-bold text-gris sm:px-10">
+                {lista.length} gastos · deslizá la lista para ver todos
+              </p>
+            )}
           </div>
         )}
       </div>
