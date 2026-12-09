@@ -17,5 +17,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Todo menos los archivos internos de Next, el ícono y el logo.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|logo-florio-blanco.png).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|logo-florio-blanco.png|api/sincronizar).*)"],
 };
