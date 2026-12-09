@@ -18,7 +18,7 @@ export function SelectorPeriodo({
   hoy,
   parametro = "periodo",
   otros = {},
-  oscuro = false,
+  variante = "normal",
 }: {
   anios: number[];
   actual: string;
@@ -27,7 +27,7 @@ export function SelectorPeriodo({
   hoy: string; // mes en curso, "2026-12"
   parametro?: string; // nombre del parámetro en la dirección
   otros?: Record<string, string>; // otros parámetros a conservar
-  oscuro?: boolean;
+  variante?: "normal" | "oscuro" | "blanco";
 }) {
   const router = useRouter();
   const ruta = usePathname();
@@ -66,7 +66,7 @@ export function SelectorPeriodo({
         onClick={abrir}
         aria-haspopup="dialog"
         aria-expanded={abierto}
-        className={`flex h-12 items-center gap-2 rounded-full pl-4 pr-3 text-sm font-bold transition ${oscuro ? "bg-tinta text-white hover:bg-black" : "bg-pill text-tinta hover:bg-[#e6e9ee]"}`}
+        className={`flex h-12 items-center gap-2 rounded-full pl-4 pr-3 text-sm font-bold transition ${variante === "oscuro" ? "bg-tinta text-white hover:bg-black" : variante === "blanco" ? "bg-white text-tinta shadow-[0_4px_14px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] hover:bg-[#fafbfc]" : "bg-pill text-tinta hover:bg-[#e6e9ee]"}`}
       >
         {cargando ? <LoaderCircle size={18} className="animate-spin" /> : <CalendarDays size={18} strokeWidth={1.8} />}
         {nombre}

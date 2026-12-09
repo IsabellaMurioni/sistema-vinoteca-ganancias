@@ -82,60 +82,80 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
   ];
 
   const nombreB = `${b.nombre}${mismosDias ? " (mismos días)" : ""}`;
-  const tarjeta = (p: Periodo, d: Datos, lado: "A" | "B") => (
-    <div className="relative flex flex-col rounded-[28px] border border-white/70 bg-[#e9ecf0]/70 p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_30px_rgba(30,30,30,0.05)] backdrop-blur-xl focus-within:z-30">
-      <div className="flex items-center justify-between gap-3">
-        <span className="rounded-full border border-white/80 bg-white/60 px-4 py-2 text-[15px] font-extrabold tracking-tight backdrop-blur-md">Período {lado}</span>
-        <SelectorPeriodo
-          anios={p.anios}
-          actual={p.periodo}
-          nombre={p.nombre}
-          desde={PRIMER_MES}
-          hoy={p.hoy}
-          parametro={lado.toLowerCase()}
-          otros={lado === "A" ? { b: b.periodo } : { a: a.periodo }}
-          oscuro
-        />
+  const tope = Math.max(da.ventas, da.egresos, db.ventas, db.egresos, 1);
+  const lado = (p: Periodo, d: Datos, letra: "A" | "B") => {
+    const positivo = d.ganancia >= 0;
+    const barras = [
+      { nombre: "Ventas", valor: d.ventas, color: "linear-gradient(90deg,#4f8fd6,#8ec0f0)" },
+      { nombre: "Egresos", valor: d.egresos, color: "linear-gradient(90deg,#e98a63,#f6c0a4)" },
+    ];
+    return (
+      <div className={`relative p-7 focus-within:z-30 sm:p-9 ${letra === "B" ? "border-t border-black/[0.06] md:border-l md:border-t-0" : ""}`}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-2xl text-[17px] font-extrabold text-white ${letra === "A" ? "bg-tinta" : "bg-[#8a8f98]"}`}>{letra}</span>
+            <span className="text-[13px] font-bold uppercase tracking-[0.14em] text-black/40">Período</span>
+          </div>
+          <SelectorPeriodo
+            anios={p.anios}
+            actual={p.periodo}
+            nombre={p.nombre}
+            desde={PRIMER_MES}
+            hoy={p.hoy}
+            parametro={letra.toLowerCase()}
+            otros={letra === "A" ? { b: b.periodo } : { a: a.periodo }}
+            variante="blanco"
+          />
+        </div>
+
+        <p className="mt-9 text-[13px] font-semibold text-gris">Ganancia neta{p.enCurso ? " · parcial, en curso" : ""}</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className={`text-[40px] font-extrabold leading-none tracking-[-0.03em] ${p.enCurso ? "" : positivo ? "text-gana" : "text-pierde"}`}>{pesos(d.ganancia)}</p>
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-bold ${p.enCurso ? "bg-black/5 text-[#4a5361]" : positivo ? "bg-gana/10 text-gana" : "bg-pierde/10 text-pierde"}`}
+          >
+            margen {porcentaje(d.margen)}
+          </span>
+        </div>
+
+        <div className="mt-8 space-y-4">
+          {barras.map((x) => (
+            <div key={x.nombre}>
+              <div className="flex items-baseline justify-between text-[13px]">
+                <span className="font-semibold text-gris">{x.nombre}</span>
+                <span className="font-bold tabular-nums">{pesos(x.valor)}</span>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.05]">
+                <div className="h-full rounded-full" style={{ width: `${Math.max(1.5, (x.valor / tope) * 100)}%`, background: x.color }} />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
-      <p className={`mt-6 text-sm font-semibold text-gris`}>
-        Ganancia neta{p.enCurso ? " (parcial, en curso)" : ""}
-      </p>
-      <p className={`mt-1 text-[32px] font-extrabold leading-tight tracking-tight ${p.enCurso ? "" : d.ganancia >= 0 ? "text-gana" : "text-pierde"}`}>
-        {pesos(d.ganancia)}
-      </p>
-      <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
-        <div>
-          <dt className={`text-xs font-semibold text-gris`}>Ventas</dt>
-          <dd className="mt-0.5 font-bold">{pesos(d.ventas)}</dd>
-        </div>
-        <div>
-          <dt className={`text-xs font-semibold text-gris`}>Egresos</dt>
-          <dd className="mt-0.5 font-bold">{pesos(d.egresos)}</dd>
-        </div>
-        <div>
-          <dt className={`text-xs font-semibold text-gris`}>Margen</dt>
-          <dd className="mt-0.5 font-bold">{porcentaje(d.margen)}</dd>
-        </div>
-      </dl>
-    </div>
-  );
+    );
+  };
 
   return (
     <>
       <Encabezado titulo="Comparativos" etiqueta={`${a.nombre} vs ${b.nombre}`} />
 
       {/* Los dos períodos */}
-      <div className="relative grid gap-4 md:grid-cols-2">
-        {tarjeta(a, da, "A")}
-        {tarjeta(b, db, "B")}
+      <div className="relative grid rounded-[32px] bg-gradient-to-br from-[#f8f9fb] to-[#eef0f4] ring-1 ring-black/[0.05] md:grid-cols-2">
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[32px]">
+          <div className={`absolute -left-16 -top-24 h-64 w-64 rounded-full blur-3xl ${da.ganancia >= 0 ? "bg-[#3a9d68]/15" : "bg-[#e0645c]/15"}`} />
+          <div className={`absolute -right-16 -top-24 h-64 w-64 rounded-full blur-3xl ${db.ganancia >= 0 ? "bg-[#3a9d68]/15" : "bg-[#e0645c]/15"}`} />
+        </div>
+        {lado(a, da, "A")}
+        {lado(b, db, "B")}
         <Link
           href={`/comparativos?a=${b.periodo}&b=${a.periodo}`}
           scroll={false}
-          title="Invertir"
+          title="Invertir los períodos"
           aria-label="Invertir los períodos"
-          className="absolute left-1/2 top-1/2 z-10 hidden h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white bg-[#bfdcf7] transition hover:bg-[#d3e7fa] md:flex"
+          className="group absolute left-1/2 top-1/2 z-10 hidden h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[13px] font-extrabold tracking-tight shadow-[0_8px_24px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06] transition hover:scale-105 md:flex"
         >
-          <ArrowLeftRight size={18} />
+          <span className="group-hover:hidden">VS</span>
+          <ArrowLeftRight size={18} className="hidden group-hover:block" />
         </Link>
       </div>
       {mismosDias && (
