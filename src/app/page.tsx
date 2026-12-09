@@ -1,69 +1,155 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { estadoDeResultados, ultimaSincronizacion, GRUPOS, type Mes } from "@/lib/resultados";
 
-export default function Home() {
+const ANIO = 2026;
+const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const ZONA = "America/Argentina/Buenos_Aires";
+
+const pesos = (n: number) =>
+  n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+const porcentaje = (n: number) =>
+  Number.isFinite(n) ? `${(n * 100).toLocaleString("es-AR", { maximumFractionDigits: 1 })}%` : "–";
+
+export default function Page() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+      <header className="mb-6">
+        <p className="text-sm font-medium uppercase tracking-wide text-vino">Vinoteca Florio</p>
+        <h1 className="text-2xl font-semibold sm:text-3xl">¿Ganamos o perdemos? · {ANIO}</h1>
+        <p className="mt-1 text-sm opacity-70">
+          Ventas − Mercadería − Personal − Estructura − Comisiones − Impuestos = Ganancia neta
+        </p>
+      </header>
+      <Suspense fallback={<p className="opacity-60">Cargando números…</p>}>
+        <Tablero />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Tablero() {
+  await connection(); // datos siempre frescos de la base
+  const [meses, sync] = await Promise.all([estadoDeResultados(ANIO), ultimaSincronizacion()]);
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: ZONA }).slice(0, 7);
+
+  const total: Mes = {
+    mes: "total",
+    ventas: meses.reduce((s, m) => s + m.ventas, 0),
+    grupos: Object.fromEntries(
+      GRUPOS.map((g) => [g, meses.reduce((s, m) => s + m.grupos[g], 0)]),
+    ) as Mes["grupos"],
+    sinGrupo: meses.reduce((s, m) => s + m.sinGrupo, 0),
+    ganancia: meses.reduce((s, m) => s + m.ganancia, 0),
+  };
+  const ultimoCerrado = [...meses].reverse().find((m) => m.mes < hoy);
+
+  return (
+    <>
+      <section className="mb-6 grid gap-3 sm:grid-cols-3">
+        <Tarjeta titulo={`Ganancia neta ${ANIO} (acumulada)`} valor={total.ganancia} detalle={`Margen ${porcentaje(total.ganancia / total.ventas)} sobre ventas`} />
+        {ultimoCerrado && (
+          <Tarjeta
+            titulo={`Último mes cerrado · ${nombreMes(ultimoCerrado.mes)}`}
+            valor={ultimoCerrado.ganancia}
+            detalle={`Ventas ${pesos(ultimoCerrado.ventas)}`}
+          />
+        )}
+        <div className="rounded-xl border border-black/10 p-4 dark:border-white/10">
+          <p className="text-sm opacity-70">Meses con ganancia</p>
+          <p className="mt-1 text-2xl font-semibold">
+            {meses.filter((m) => m.mes < hoy && m.ganancia >= 0).length} de {meses.filter((m) => m.mes < hoy).length}
           </p>
+          <p className="mt-1 text-sm opacity-70">sin contar el mes en curso</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </section>
+
+      <div className="overflow-x-auto rounded-xl border border-black/10 dark:border-white/10">
+        <table className="w-full min-w-[900px] border-collapse text-sm tabular-nums">
+          <thead>
+            <tr className="bg-black/[.03] dark:bg-white/[.04]">
+              <th className="sticky left-0 whitespace-nowrap bg-background px-3 py-2 text-left font-medium">Concepto</th>
+              {meses.map((m) => (
+                <th key={m.mes} className="px-3 py-2 text-right font-medium">
+                  {nombreMes(m.mes)}
+                  {m.mes === hoy && <span className="block text-xs font-normal opacity-60">en curso</span>}
+                </th>
+              ))}
+              <th className="px-3 py-2 text-right font-semibold">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <Fila etiqueta="Ventas" valores={[...meses, total].map((m) => m.ventas)} negrita />
+            {GRUPOS.map((g) => (
+              <Fila key={g} etiqueta={`− ${g}`} valores={[...meses, total].map((m) => m.grupos[g])} suave />
+            ))}
+            {total.sinGrupo !== 0 && (
+              <Fila etiqueta="− Sin grupo asignado" valores={[...meses, total].map((m) => m.sinGrupo)} suave />
+            )}
+            <tr className="border-t-2 border-black/20 dark:border-white/20">
+              <td className="sticky left-0 whitespace-nowrap bg-background px-3 py-2 font-semibold">= Ganancia neta</td>
+              {[...meses, total].map((m) => (
+                <td key={m.mes} className={`px-3 py-2 text-right font-semibold ${m.ganancia >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
+                  {pesos(m.ganancia)}
+                </td>
+              ))}
+            </tr>
+            <Fila etiqueta="Margen" valores={[...meses, total].map((m) => m.ganancia / m.ventas)} formato={porcentaje} suave />
+          </tbody>
+        </table>
+      </div>
+
+      <footer className="mt-4 space-y-1 text-xs opacity-60">
+        <p>
+          Datos de Pangea (solo lectura).{" "}
+          {sync
+            ? `Última actualización: ${sync.toLocaleString("es-AR", { timeZone: ZONA, dateStyle: "short", timeStyle: "short" })}.`
+            : "Todavía no hubo ninguna actualización."}
+        </p>
+        <p>Ventas con IVA incluido; el IVA pagado figura dentro de Impuestos. Los gastos se empezaron a anotar completos hace poco, así que los primeros meses pueden mostrar más ganancia de la real.</p>
+      </footer>
+    </>
+  );
+}
+
+function nombreMes(mes: string) {
+  return MESES[Number(mes.slice(5, 7)) - 1];
+}
+
+function Tarjeta({ titulo, valor, detalle }: { titulo: string; valor: number; detalle: string }) {
+  return (
+    <div className="rounded-xl border border-black/10 p-4 dark:border-white/10">
+      <p className="text-sm opacity-70">{titulo}</p>
+      <p className={`mt-1 text-2xl font-semibold ${valor >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
+        {valor >= 0 ? "Ganamos " : "Perdimos "}
+        {pesos(Math.abs(valor))}
+      </p>
+      <p className="mt-1 text-sm opacity-70">{detalle}</p>
     </div>
+  );
+}
+
+function Fila({
+  etiqueta,
+  valores,
+  negrita,
+  suave,
+  formato = pesos,
+}: {
+  etiqueta: string;
+  valores: number[];
+  negrita?: boolean;
+  suave?: boolean;
+  formato?: (n: number) => string;
+}) {
+  return (
+    <tr className="border-t border-black/5 dark:border-white/5">
+      <td className={`sticky left-0 whitespace-nowrap bg-background px-3 py-2 ${negrita ? "font-semibold" : ""} ${suave ? "opacity-80" : ""}`}>{etiqueta}</td>
+      {valores.map((v, i) => (
+        <td key={i} className={`px-3 py-2 text-right ${negrita ? "font-semibold" : ""} ${suave ? "opacity-80" : ""} ${i === valores.length - 1 ? "font-semibold" : ""}`}>
+          {formato(v)}
+        </td>
+      ))}
+    </tr>
   );
 }
