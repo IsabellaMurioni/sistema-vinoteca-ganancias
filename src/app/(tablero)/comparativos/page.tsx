@@ -85,16 +85,28 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
   const tope = Math.max(da.ventas, da.egresos, db.ventas, db.egresos, 1);
   const lado = (p: Periodo, d: Datos, letra: "A" | "B") => {
     const positivo = d.ganancia >= 0;
+    const tinte = p.enCurso ? "rgba(224,164,58,0.22)" : positivo ? "rgba(58,190,115,0.24)" : "rgba(235,90,80,0.26)";
     const barras = [
-      { nombre: "Ventas", valor: d.ventas, color: "linear-gradient(90deg,#4f8fd6,#8ec0f0)" },
-      { nombre: "Egresos", valor: d.egresos, color: "linear-gradient(90deg,#e98a63,#f6c0a4)" },
+      { nombre: "Ventas", valor: d.ventas, color: "linear-gradient(90deg,rgba(255,255,255,0.35),#ffffff)" },
+      { nombre: "Egresos", valor: d.egresos, color: "linear-gradient(90deg,rgba(255,255,255,0.12),rgba(255,255,255,0.45))" },
     ];
     return (
-      <div className={`relative p-7 focus-within:z-30 sm:p-9 ${letra === "B" ? "border-t border-black/[0.06] md:border-l md:border-t-0" : ""}`}>
-        <div className="flex items-center justify-between gap-3">
+      <div className="relative rounded-[30px] bg-[#111113] p-7 text-white ring-1 ring-white/[0.07] focus-within:z-30 sm:p-9">
+        {/* Luces */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[30px]">
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `radial-gradient(70% 90% at ${letra === "A" ? "0% 0%" : "100% 0%"}, rgba(255,255,255,0.13), transparent 65%), radial-gradient(60% 70% at ${letra === "A" ? "100% 100%" : "0% 100%"}, ${tinte}, transparent 70%)`,
+            }}
+          />
+          <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+        </div>
+
+        <div className="relative flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className={`flex h-10 w-10 items-center justify-center rounded-2xl text-[17px] font-extrabold text-white ${letra === "A" ? "bg-tinta" : "bg-[#8a8f98]"}`}>{letra}</span>
-            <span className="text-[13px] font-bold uppercase tracking-[0.14em] text-black/40">Período</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/[0.08] text-[16px] font-bold ring-1 ring-white/15 backdrop-blur-md">{letra}</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white/45">Período</span>
           </div>
           <SelectorPeriodo
             anios={p.anios}
@@ -104,28 +116,22 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
             hoy={p.hoy}
             parametro={letra.toLowerCase()}
             otros={letra === "A" ? { b: b.periodo } : { a: a.periodo }}
-            variante="blanco"
+            variante="vidrio"
           />
         </div>
 
-        <p className="mt-9 text-[13px] font-semibold text-gris">Ganancia neta{p.enCurso ? " · parcial, en curso" : ""}</p>
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <p className={`text-[40px] font-extrabold leading-none tracking-[-0.03em] ${p.enCurso ? "" : positivo ? "text-gana" : "text-pierde"}`}>{pesos(d.ganancia)}</p>
-          <span
-            className={`rounded-full px-2.5 py-1 text-xs font-bold ${p.enCurso ? "bg-black/5 text-[#4a5361]" : positivo ? "bg-gana/10 text-gana" : "bg-pierde/10 text-pierde"}`}
-          >
-            margen {porcentaje(d.margen)}
-          </span>
+        <p className="relative mt-10 text-[13px] font-medium text-white/50">Ganancia neta{p.enCurso ? " · parcial, en curso" : ""}</p>
+        <div className="relative mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-2">
+          <p className={`text-[42px] font-bold leading-none tracking-[-0.035em] ${p.enCurso ? "text-white" : positivo ? "text-[#7be3a6]" : "text-[#ff8f86]"}`}>{pesos(d.ganancia)}</p>
+          <span className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-semibold text-white/75 ring-1 ring-white/10 backdrop-blur-md">margen {porcentaje(d.margen)}</span>
         </div>
 
-        <div className="mt-8 space-y-4">
+        <div className="relative mt-9 grid grid-cols-2 gap-6 border-t border-white/[0.08] pt-6">
           {barras.map((x) => (
             <div key={x.nombre}>
-              <div className="flex items-baseline justify-between text-[13px]">
-                <span className="font-semibold text-gris">{x.nombre}</span>
-                <span className="font-bold tabular-nums">{pesos(x.valor)}</span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.05]">
+              <p className="text-[12px] font-medium text-white/45">{x.nombre}</p>
+              <p className="mt-1 text-[17px] font-semibold tabular-nums tracking-tight">{pesos(x.valor)}</p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
                 <div className="h-full rounded-full" style={{ width: `${Math.max(1.5, (x.valor / tope) * 100)}%`, background: x.color }} />
               </div>
             </div>
@@ -140,11 +146,7 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
       <Encabezado titulo="Comparativos" etiqueta={`${a.nombre} vs ${b.nombre}`} />
 
       {/* Los dos períodos */}
-      <div className="relative grid rounded-[32px] bg-gradient-to-br from-[#f8f9fb] to-[#eef0f4] ring-1 ring-black/[0.05] md:grid-cols-2">
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[32px]">
-          <div className={`absolute -left-16 -top-24 h-64 w-64 rounded-full blur-3xl ${da.ganancia >= 0 ? "bg-[#3a9d68]/15" : "bg-[#e0645c]/15"}`} />
-          <div className={`absolute -right-16 -top-24 h-64 w-64 rounded-full blur-3xl ${db.ganancia >= 0 ? "bg-[#3a9d68]/15" : "bg-[#e0645c]/15"}`} />
-        </div>
+      <div className="relative grid gap-4 md:grid-cols-2">
         {lado(a, da, "A")}
         {lado(b, db, "B")}
         <Link
@@ -152,7 +154,7 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
           scroll={false}
           title="Invertir los períodos"
           aria-label="Invertir los períodos"
-          className="group absolute left-1/2 top-1/2 z-10 hidden h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[13px] font-extrabold tracking-tight shadow-[0_8px_24px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06] transition hover:scale-105 md:flex"
+          className="group absolute left-1/2 top-1/2 z-10 hidden h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#1b1b1e] text-[12px] font-bold tracking-[0.12em] text-white/80 shadow-[0_10px_30px_rgba(0,0,0,0.35)] ring-4 ring-white transition hover:scale-105 hover:text-white md:flex"
         >
           <span className="group-hover:hidden">VS</span>
           <ArrowLeftRight size={18} className="hidden group-hover:block" />
