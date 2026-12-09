@@ -67,3 +67,29 @@ export async function mejoresDias(desde: string, hasta: string, limite = 5) {
     from ventas where fecha between ${desde} and ${hasta}
     group by fecha order by total desc limit ${limite}`;
 }
+
+export type Venta = {
+  id: number;
+  fecha: string; // YYYY-MM-DD
+  hora: string; // HH:MM
+  comprobante: string;
+  tipo: "Factura" | "Nota de crédito" | "Otro";
+  importe: number;
+};
+
+/** Cada venta del rango, de la más nueva a la más vieja. */
+export async function listaVentas(desde: string, hasta: string): Promise<Venta[]> {
+  const filas = await db()<{ id: number; fecha: string; hora: string; comprobante: string; tipo_afip: number; importe: number }[]>`
+    select id::int, to_char(fecha, 'YYYY-MM-DD') as fecha, coalesce(to_char(hora, 'HH24:MI'), '') as hora,
+           comprobante, tipo_afip, importe::float
+    from ventas where fecha between ${desde} and ${hasta}
+    order by fecha desc, hora desc nulls last`;
+  return filas.map((f) => ({
+    id: f.id,
+    fecha: f.fecha,
+    hora: f.hora,
+    comprobante: f.comprobante,
+    tipo: f.tipo_afip === FACTURA ? "Factura" : f.tipo_afip === 8 ? "Nota de crédito" : "Otro",
+    importe: f.importe,
+  }));
+}

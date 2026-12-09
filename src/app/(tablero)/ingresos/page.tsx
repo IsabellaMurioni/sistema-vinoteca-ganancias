@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { CalendarClock, Receipt, ShoppingBag, TrendingUp, type LucideIcon } from "lucide-react";
+import { CalendarClock, ChevronRight, Receipt, ShoppingBag, TrendingUp, type LucideIcon } from "lucide-react";
 import { Encabezado } from "@/components/encabezado";
 import { SelectorPeriodo } from "@/components/selector-periodo";
 import { GraficoBarras } from "@/components/grafico-barras";
 import { Variacion } from "@/components/variacion";
+import { DetalleVentas } from "@/components/detalle-ventas";
 import { diasConVentasPorSemana, mejoresDias, resumenVentas, serieVentas, ventasPorDiaYHora } from "@/lib/ingresos";
 import { PRIMER_MES, resolverPeriodo, ultimoDia } from "@/lib/periodo";
 import { MESES_CORTOS, nombreMes, pesos } from "@/lib/formato";
@@ -129,21 +130,36 @@ async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">
 
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map(({ titulo, valor, actual: a, previo, fondo, icono: Icono, nota }) => (
-          <div key={titulo} className={`flex min-h-[170px] flex-col rounded-[24px] p-6 ${fondo}`}>
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold text-[#4a5361]">{titulo}</p>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
-                <Icono size={19} strokeWidth={1.9} />
-              </span>
+        {kpis.map(({ titulo, valor, actual: a, previo, fondo, icono: Icono, nota }) => {
+          const conDetalle = titulo === "Cantidad de ventas";
+          const tarjeta = (
+            <div className={`flex h-full min-h-[170px] flex-col rounded-[24px] p-6 ${fondo} ${conDetalle ? "transition group-hover:-translate-y-0.5 group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.08)]" : ""}`}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-semibold text-[#4a5361]">{titulo}</p>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
+                  <Icono size={19} strokeWidth={1.9} />
+                </span>
+              </div>
+              <p className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight">{valor}</p>
+              <div className="mt-auto pt-4">
+                <Variacion actual={a} anterior={previo} contra={contra} />
+                {nota && <p className="mt-1.5 text-xs font-semibold text-black/40">{nota}</p>}
+                {conDetalle && (
+                  <p className="mt-2 flex items-center gap-0.5 text-[11px] font-bold text-black/40 group-hover:text-black/70">
+                    ver detalle <ChevronRight size={12} />
+                  </p>
+                )}
+              </div>
             </div>
-            <p className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight">{valor}</p>
-            <div className="mt-auto pt-4">
-              <Variacion actual={a} anterior={previo} contra={contra} />
-              {nota && <p className="mt-1.5 text-xs font-semibold text-black/40">{nota}</p>}
-            </div>
-          </div>
-        ))}
+          );
+          return conDetalle ? (
+            <DetalleVentas key={titulo} desde={p.desde} hasta={hastaReal} periodo={p.nombre}>
+              {tarjeta}
+            </DetalleVentas>
+          ) : (
+            <div key={titulo}>{tarjeta}</div>
+          );
+        })}
       </div>
       {actual.cantDevoluciones > 0 && (
         <p className="mt-3 text-xs font-semibold text-gris">
