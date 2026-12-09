@@ -35,6 +35,16 @@ create table if not exists gastos (
 create index if not exists gastos_fecha_idx on gastos (fecha);
 
 -- A qué grupo del estado de resultados va cada concepto.
+-- Movimientos de caja de Pangea: un total por día y medio de pago (Pesos, MEPA, Dólares...).
+-- No están ligados a cada factura; sirven para ver la proporción de cada medio de cobro.
+create table if not exists caja_movimientos (
+  id      bigint generated always as identity primary key,
+  fecha   date not null,
+  medio   text not null,
+  importe numeric(14,2) not null
+);
+create index if not exists caja_movimientos_fecha_idx on caja_movimientos (fecha);
+
 create table if not exists grupos_gastos (
   concepto text primary key,
   grupo    text not null check (grupo in
@@ -59,4 +69,5 @@ alter table ventas           enable row level security;
 alter table compras          enable row level security;
 alter table gastos           enable row level security;
 alter table grupos_gastos    enable row level security;
+alter table caja_movimientos enable row level security;
 alter table sincronizaciones enable row level security;

@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { CalendarClock, ChevronRight, Receipt, ShoppingBag, TrendingUp, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarClock, ChevronRight, CircleDollarSign, CreditCard, Landmark, ShoppingBag, Smartphone, Wallet, TrendingUp, type LucideIcon } from "lucide-react";
 import { Encabezado } from "@/components/encabezado";
 import { SelectorPeriodo } from "@/components/selector-periodo";
 import { GraficoBarras } from "@/components/grafico-barras";
 import { Variacion } from "@/components/variacion";
 import { DetalleVentas } from "@/components/detalle-ventas";
-import { diasConVentasPorSemana, mejoresDias, resumenVentas, serieVentas, ventasPorDiaYHora } from "@/lib/ingresos";
+import { cobrosPorMedio, diasConVentasPorSemana, mejoresDias, resumenVentas, serieVentas, ventasPorDiaYHora } from "@/lib/ingresos";
 import { PRIMER_MES, resolverPeriodo, ultimoDia } from "@/lib/periodo";
 import { MESES_CORTOS, nombreMes, pesos } from "@/lib/formato";
 
@@ -32,6 +32,18 @@ export default function IngresosPage({ searchParams }: PageProps<"/ingresos">) {
   );
 }
 
+/** Nombre e ícono para cada medio de la caja de Pangea. */
+function medio(m: string): { nombre: string; icono: LucideIcon; color: string } {
+  const t = m.toLowerCase();
+  if (t === "mepa") return { nombre: "Mercado Pago", icono: Smartphone, color: "#3f86c9" };
+  if (t === "pesos") return { nombre: "Efectivo en pesos", icono: Banknote, color: "#3a9d68" };
+  if (t.startsWith("d")&&t.includes("lar")) return { nombre: "Dólares", icono: CircleDollarSign, color: "#7b5fc0" };
+  if (t.includes("tarjeta")) return { nombre: m, icono: CreditCard, color: "#cf7444" };
+  if (t.startsWith("tranf") || t.includes("transf")) return { nombre: m.replace(/^Tranf/i, "Transferencia"), icono: Landmark, color: "#4a5361" };
+  if (t === "cuenta") return { nombre: "Cuenta", icono: Wallet, color: "#b48d14" };
+  return { nombre: m, icono: Banknote, color: "#8a8f98" };
+}
+
 const fechaCorta = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
 const diaSemana = (f: string) => DIAS_CORTOS[(new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7];
 
@@ -40,14 +52,16 @@ async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">
   const p = resolverPeriodo((await searchParams).periodo);
   const hastaReal = p.enCurso ? p.fechaHoy : p.hasta;
 
-  const [actual, anterior, serie, celdas, diasSemana, mejores] = await Promise.all([
+  const [actual, anterior, serie, celdas, diasSemana, mejores, cobros] = await Promise.all([
     resumenVentas(p.desde, hastaReal),
     p.anterior ? resumenVentas(p.anterior.desde, p.anterior.hasta) : null,
     serieVentas(p.desde, hastaReal, p.esAnual),
     ventasPorDiaYHora(p.desde, hastaReal),
     diasConVentasPorSemana(p.desde, hastaReal),
     mejoresDias(p.desde, hastaReal),
+    cobrosPorMedio(p.desde, hastaReal),
   ]);
+  const totalCobros = cobros.reduce((s, c) => s + c.total, 0);
 
   const porDia = (r: { total: number; dias: number } | null) => (r && r.dias ? r.total / r.dias : null);
   const contra = p.anterior ? `${p.anterior.nombre}${p.enCurso ? " (mismos días)" : ""}` : undefined;
@@ -103,13 +117,12 @@ async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">
   const kpis: { titulo: string; valor: string; actual: number; previo: number | null; fondo: string; icono: LucideIcon; nota?: string }[] = [
     { titulo: "Ventas", valor: pesos(actual.total), actual: actual.total, previo: anterior?.total ?? null, fondo: "bg-azul", icono: TrendingUp },
     { titulo: "Cantidad de ventas", valor: actual.cantidad.toLocaleString("es-AR"), actual: actual.cantidad, previo: anterior?.cantidad ?? null, fondo: "bg-lavanda", icono: ShoppingBag },
-    { titulo: "Ticket promedio", valor: pesos(actual.ticket), actual: actual.ticket, previo: anterior?.ticket ?? null, fondo: "bg-menta", icono: Receipt },
     {
       titulo: "Venta promedio por día",
       valor: pesos(porDia(actual) ?? 0),
       actual: porDia(actual) ?? 0,
       previo: porDia(anterior),
-      fondo: "bg-amarillo",
+      fondo: "bg-menta",
       icono: CalendarClock,
       nota: `${actual.dias} días con ventas`,
     },
@@ -129,7 +142,7 @@ async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {kpis.map(({ titulo, valor, actual: a, previo, fondo, icono: Icono, nota }) => {
           const conDetalle = titulo === "Cantidad de ventas";
           const tarjeta = (
@@ -172,6 +185,47 @@ async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">
         <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">{p.esAnual ? "Ventas mes a mes" : "Ventas día por día"}</h2>
         <div className="rounded-[24px] bg-pill p-5 sm:p-6">
           <GraficoBarras datos={barras} alto={260} />
+        </div>
+      </section>
+
+      {/* Medios de pago */}
+      <section className="mt-12">
+        <h2 className="mb-1 text-[22px] font-extrabold tracking-tight">Cobros por medio de pago</h2>
+        <p className="mb-5 text-sm font-semibold text-gris">Aproximado: sale de la caja de Pangea, que se carga por día y no por cada venta.</p>
+        <div className="rounded-[24px] bg-pill p-5 sm:p-7">
+          {cobros.length === 0 ? (
+            <p className="py-8 text-center text-sm font-semibold text-gris">No hay movimientos de caja en este período.</p>
+          ) : (
+            <>
+              <ul className="space-y-4">
+                {cobros.map((c) => {
+                  const { nombre, icono: Icono, color } = medio(c.medio);
+                  const parte = c.total / totalCobros;
+                  return (
+                    <li key={c.medio} className="flex items-center gap-4">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
+                        <Icono size={20} strokeWidth={1.9} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="truncate font-bold">{nombre}</p>
+                          <p className="whitespace-nowrap font-extrabold tabular-nums">
+                            {pesos(c.total)} <span className="ml-1 text-sm font-bold text-gris">{(parte * 100).toLocaleString("es-AR", { maximumFractionDigits: 1 })}%</span>
+                          </p>
+                        </div>
+                        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white">
+                          <div className="h-full rounded-full" style={{ width: `${Math.max(1, parte * 100)}%`, background: color }} />
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-6 border-t border-black/5 pt-4 text-xs font-semibold text-gris">
+                Entradas de caja: {pesos(totalCobros)} · Ventas facturadas: {pesos(actual.total)}. No coinciden exacto porque en la caja también entran cobros de cuentas, cambios de moneda o días cargados juntos.
+              </p>
+            </>
+          )}
         </div>
       </section>
 

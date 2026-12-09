@@ -93,3 +93,13 @@ export async function listaVentas(desde: string, hasta: string): Promise<Venta[]
     importe: f.importe,
   }));
 }
+
+/** Entradas de caja por medio de pago (aproximado: Pangea las carga por día, no por factura). */
+export async function cobrosPorMedio(desde: string, hasta: string) {
+  return db()<{ medio: string; total: number; dias: number }[]>`
+    select medio, sum(importe)::float as total, count(distinct fecha)::int as dias
+    from caja_movimientos
+    where fecha between ${desde} and ${hasta} and importe > 0
+    group by medio having sum(importe) > 0
+    order by total desc`;
+}

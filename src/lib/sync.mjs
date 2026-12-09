@@ -1,5 +1,5 @@
 // Sincronización Pangea → base de datos.
-// Trae ventas, compras y gastos de un rango de fechas y REEMPLAZA ese rango en la base.
+// Trae ventas, compras, gastos y movimientos de caja de un rango de fechas y REEMPLAZA ese rango en la base.
 // Así, si algo se corrige o se borra en Pangea, también se corrige acá.
 // Si falla cualquier descarga, no se toca la base.
 import { exportarCubo } from "./pangea.mjs";
@@ -33,6 +33,14 @@ function aMovimientos(filas) {
   }));
 }
 
+function aCaja(filas) {
+  return filas.map((f) => ({
+    fecha: f.Fecha,
+    medio: texto(f["Descripción"] ?? f.Descripcion),
+    importe: num(f.Importe),
+  }));
+}
+
 /**
  * @param {string} desde "YYYY-MM-DD"
  * @param {string} hasta "YYYY-MM-DD"
@@ -45,15 +53,16 @@ export async function sincronizar(desde, hasta) {
 
   try {
     // 1) Descargar todo primero (solo lectura en Pangea).
-    const [ventas, compras, gastos] = await Promise.all([
+    const [ventas, compras, gastos, caja] = await Promise.all([
       exportarCubo("API.Ventas", desde, hasta).then(aVentas),
       exportarCubo("API.Compras", desde, hasta).then(aMovimientos),
       exportarCubo("API.Gastos", desde, hasta).then(aMovimientos),
+      exportarCubo("API.CajaMovs", desde, hasta).then(aCaja),
     ]);
 
     // 2) Reemplazar el rango en la base, todo o nada.
     await sql.begin(async (tx) => {
-      for (const [tabla, filas] of [["ventas", ventas], ["compras", compras], ["gastos", gastos]]) {
+      for (const [tabla, filas] of [["ventas", ventas], ["compras", compras], ["gastos", gastos], ["caja_movimientos", caja]]) {
         await tx`delete from ${tx(tabla)} where fecha between ${desde} and ${hasta}`;
         for (let i = 0; i < filas.length; i += 1000) {
           await tx`insert into ${tx(tabla)} ${tx(filas.slice(i, i + 1000))}`;
@@ -61,7 +70,7 @@ export async function sincronizar(desde, hasta) {
       }
     });
 
-    const filas = { ventas: ventas.length, compras: compras.length, gastos: gastos.length };
+    const filas = { ventas: ventas.length, compras: compras.length, gastos: gastos.length, caja: caja.length };
     await sql`
       update sincronizaciones set fin = now(), ok = true, filas = ${sql.json(filas)}
       where id = ${registro.id}`;
