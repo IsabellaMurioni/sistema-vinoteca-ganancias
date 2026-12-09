@@ -1,11 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Eye, EyeOff, LoaderCircle, Lock, User } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { iniciarSesion, type EstadoLogin } from "../acciones";
 
 const campo =
-  "w-full rounded-2xl bg-pill py-4 pl-12 pr-4 text-[15px] font-semibold text-tinta outline-none ring-2 ring-transparent transition placeholder:font-medium placeholder:text-gris focus:bg-white focus:ring-[#bcd7f5]";
+  "w-full rounded-xl border border-white/10 bg-[#202022] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/35 focus:border-white/30 focus:bg-[#242427]";
 
 export function FormLogin() {
   const [estado, enviar, enviando] = useActionState<EstadoLogin, FormData>(iniciarSesion, {});
@@ -13,51 +13,43 @@ export function FormLogin() {
 
   return (
     // Formulario estándar con autocomplete: así el navegador ofrece guardar la contraseña.
-    <form action={enviar} className="space-y-4" method="post">
-      <label className="block">
-        <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-gris">Usuario</span>
-        <span className="relative block">
-          <User size={18} strokeWidth={1.8} className="absolute left-4 top-1/2 -translate-y-1/2 text-gris" />
-          <input
-            name="usuario"
-            type="text"
-            autoComplete="username"
-            autoCapitalize="none"
-            defaultValue={estado.usuario}
-            key={estado.usuario ?? ""}
-            spellCheck={false}
-            required
-            placeholder="Tu usuario"
-            className={campo}
-          />
-        </span>
-      </label>
+    <form action={enviar} method="post" className="mt-9 space-y-3 text-left">
+      <input
+        name="usuario"
+        type="text"
+        aria-label="Usuario"
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+        placeholder="Tu usuario"
+        defaultValue={estado.usuario}
+        key={estado.usuario ?? ""}
+        className={campo}
+      />
 
-      <label className="block">
-        <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-gris">Contraseña</span>
-        <span className="relative block">
-          <Lock size={18} strokeWidth={1.8} className="absolute left-4 top-1/2 -translate-y-1/2 text-gris" />
-          <input
-            name="clave"
-            type={verClave ? "text" : "password"}
-            autoComplete="current-password"
-            required
-            placeholder="Tu contraseña"
-            className={`${campo} pr-12`}
-          />
-          <button
-            type="button"
-            onClick={() => setVerClave((v) => !v)}
-            aria-label={verClave ? "Ocultar contraseña" : "Ver contraseña"}
-            className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-gris transition hover:bg-white hover:text-tinta"
-          >
-            {verClave ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
-          </button>
-        </span>
-      </label>
+      <div className="relative">
+        <input
+          name="clave"
+          type={verClave ? "text" : "password"}
+          aria-label="Contraseña"
+          autoComplete="current-password"
+          required
+          placeholder="Tu contraseña"
+          className={`${campo} pr-12`}
+        />
+        <button
+          type="button"
+          onClick={() => setVerClave((v) => !v)}
+          aria-label={verClave ? "Ocultar contraseña" : "Ver contraseña"}
+          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-white/40 transition hover:bg-white/5 hover:text-white"
+        >
+          {verClave ? <EyeOff size={17} strokeWidth={1.7} /> : <Eye size={17} strokeWidth={1.7} />}
+        </button>
+      </div>
 
       {estado.error && (
-        <p role="alert" className="rounded-2xl bg-[#fdecea] px-4 py-3 text-sm font-semibold text-pierde">
+        <p role="alert" className="rounded-xl border border-[#e0645c]/30 bg-[#e0645c]/10 px-4 py-2.5 text-center text-sm text-[#f3a29c]">
           {estado.error}
         </p>
       )}
@@ -65,9 +57,9 @@ export function FormLogin() {
       <button
         type="submit"
         disabled={enviando}
-        className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-tinta py-4 text-[15px] font-bold text-white shadow-[0_8px_20px_rgba(0,0,0,0.18)] transition hover:bg-black disabled:opacity-70"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-[#111] transition hover:bg-white/90 disabled:opacity-70"
       >
-        {enviando && <LoaderCircle size={18} className="animate-spin" />}
+        {enviando && <LoaderCircle size={16} className="animate-spin" />}
         {enviando ? "Ingresando…" : "Ingresar"}
       </button>
     </form>

@@ -18,10 +18,12 @@ export function BarraLateral() {
 
   return (
     <>
-      {/* Escritorio: barra vertical */}
-      <aside className="hidden w-[104px] shrink-0 flex-col items-center py-7 md:flex">
-        <Logo />
-        <nav className="mt-20 flex w-full flex-col items-center gap-9">
+      {/* Escritorio: barra vertical fija a la izquierda, siempre visible */}
+      <aside className="hidden w-[92px] shrink-0 flex-col items-center py-6 md:flex">
+        <Link href="/" aria-label="Sistema Vinoteca Florio">
+          <Logo size={52} />
+        </Link>
+        <nav className="mt-16 flex w-full flex-col items-center gap-9">
           {SECCIONES.map(({ href, nombre, icono: Icono }) => {
             const activa = ruta === href;
             return (
@@ -33,7 +35,7 @@ export function BarraLateral() {
                 aria-current={activa ? "page" : undefined}
                 className={`relative flex w-full justify-center transition ${activa ? "text-white" : "text-[#8b8b8b] hover:text-white"}`}
               >
-                {activa && <span className="absolute left-0 top-1/2 h-9 w-[3px] -translate-y-1/2 rounded-r bg-white" />}
+                {activa && <span className="absolute -left-3 top-1/2 h-9 w-[3px] -translate-y-1/2 rounded-r bg-white" />}
                 <Icono size={24} strokeWidth={1.6} />
               </Link>
             );
@@ -46,8 +48,8 @@ export function BarraLateral() {
         </form>
       </aside>
 
-      {/* Celular: barra abajo */}
-      <nav className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-[28px] bg-marco px-2 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.3)] md:hidden">
+      {/* Celular: barra fija abajo */}
+      <nav className="flex shrink-0 items-center justify-around px-1 pb-1 pt-3 md:hidden">
         {SECCIONES.map(({ href, nombre, icono: Icono }) => {
           const activa = ruta === href;
           return (

@@ -40,18 +40,9 @@ html {
 }
 
 body {
-  background: var(--fondo);
+  background: var(--marco);
   color: var(--tinta);
   font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-}
-
-/* Líneas diagonales finas del fondo, como en la referencia */
-.fondo-lineas {
-  background-image:
-    linear-gradient(115deg, transparent 49.85%, #b9d3f2 50%, transparent 50.15%),
-    linear-gradient(20deg, transparent 49.9%, #c6dcf5 50%, transparent 50.1%);
-  background-size: 1400px 1000px, 1600px 1200px;
-  background-position: -200px -100px, 100px 0;
 }
 
 .sin-barra::-webkit-scrollbar {
@@ -59,4 +50,10 @@ body {
 }
 .sin-barra {
   scrollbar-width: none;
+}
+
+/* Edge agrega su propio ojito a los campos de contraseña: lo ocultamos para que quede uno solo */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
 }

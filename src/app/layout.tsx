@@ -5,7 +5,7 @@ import "./globals.css";
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Ganancias · Vinoteca Florio",
+  title: "Sistema Vinoteca Florio",
   description: "Estado de resultados mes a mes, con datos de Pangea",
   robots: { index: false, follow: false },
 };
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-AR" className={`${manrope.variable} h-full antialiased`}>
-      <body className="fondo-lineas min-h-full">{children}</body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

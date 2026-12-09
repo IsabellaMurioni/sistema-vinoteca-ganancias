@@ -63,6 +63,7 @@ export function GraficoResultado({ datos }: { datos: PuntoMes[] }) {
             <Area
               type="linear"
               baseValue="dataMin"
+              isAnimationActive={false}
               dataKey={metrica}
               stroke="#6fa6dd"
               strokeWidth={1.6}
