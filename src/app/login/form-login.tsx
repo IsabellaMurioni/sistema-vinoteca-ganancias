@@ -5,7 +5,7 @@ import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { iniciarSesion, type EstadoLogin } from "../acciones";
 
 const campo =
-  "w-full rounded-xl border border-white/10 bg-[#202022] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/35 focus:border-white/30 focus:bg-[#242427]";
+  "campo-vidrio w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white caret-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] outline-none backdrop-blur-md transition placeholder:text-white/45 focus:border-white/35 focus:bg-white/[0.1]";
 
 export function FormLogin() {
   const [estado, enviar, enviando] = useActionState<EstadoLogin, FormData>(iniciarSesion, {});

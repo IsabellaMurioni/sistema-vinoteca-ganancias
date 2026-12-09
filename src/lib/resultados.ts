@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "./db.mjs";
 
-export const GRUPOS = ["Mercadería", "Personal", "Estructura", "Comisiones", "Impuestos"] as const;
-export type Grupo = (typeof GRUPOS)[number];
+import { GRUPOS, type Grupo } from "./grupos";
+export { GRUPOS, type Grupo };
 
 export type Mes = {
   mes: string; // "2026-01"
@@ -67,4 +67,30 @@ export async function ultimaSincronizacion(): Promise<Date | null> {
   const [r] = await db()<{ fin: Date }[]>`
     select fin from sincronizaciones where ok order by fin desc limit 1`;
   return r?.fin ?? null;
+}
+
+export type Movimiento = {
+  id: string;
+  origen: "compra" | "gasto";
+  fecha: string; // YYYY-MM-DD
+  comprobante: string;
+  concepto: string;
+  grupo: string; // grupo del estado de resultados, o "Sin grupo"
+  importe: number;
+};
+
+/** Todas las compras y gastos de un rango, con su grupo. */
+export async function movimientos(desde: string, hasta: string): Promise<Movimiento[]> {
+  const filas = await db()<Movimiento[]>`
+    select m.origen || '-' || m.id as id, m.origen, to_char(m.fecha, 'YYYY-MM-DD') as fecha,
+           m.comprobante, m.concepto, coalesce(g.grupo, 'Sin grupo') as grupo, m.importe::float as importe
+    from (
+      select id, 'compra' as origen, fecha, comprobante, concepto, importe from compras
+      union all
+      select id, 'gasto' as origen, fecha, comprobante, concepto, importe from gastos
+    ) m
+    left join grupos_gastos g using (concepto)
+    where m.fecha between ${desde} and ${hasta} and coalesce(g.grupo, '') <> 'No cuenta'
+    order by m.fecha desc, m.importe desc`;
+  return filas.map((f) => ({ ...f }));
 }

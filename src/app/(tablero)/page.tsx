@@ -1,28 +1,23 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
-import {
-  Building2, CreditCard, Landmark, MoreVertical, Package, Users, type LucideIcon,
-} from "lucide-react";
-import { estadoDeResultados, ultimaSincronizacion, GRUPOS, type Grupo, type Mes } from "@/lib/resultados";
-import { nombreMes, pesos, pesosCorto, porcentaje } from "@/lib/formato";
+import { estadoDeResultados, movimientos, ultimaSincronizacion, GRUPOS, type Mes } from "@/lib/resultados";
+import { ESTILO_GRUPO } from "@/lib/grupos";
+import { calcularAvisos } from "@/lib/avisos";
+import { nombreMes, pesos, porcentaje } from "@/lib/formato";
 import { Encabezado } from "@/components/encabezado";
 import { GraficoResultado } from "@/components/grafico-resultado";
+import { SelectorPeriodo, type OpcionPeriodo } from "@/components/selector-periodo";
+import { Avisos } from "@/components/avisos";
+import { GastosPorGrupo } from "@/components/gastos-por-grupo";
 
 const ANIO = 2026;
 const ZONA = "America/Argentina/Buenos_Aires";
 
-const ESTILO_GRUPO: Record<Grupo, { fondo: string; texto: string; icono: LucideIcon }> = {
-  Mercadería: { fondo: "bg-lavanda", texto: "text-[#8b6fc9]", icono: Package },
-  Personal: { fondo: "bg-menta", texto: "text-gana", icono: Users },
-  Estructura: { fondo: "bg-amarillo", texto: "text-[#c9a227]", icono: Building2 },
-  Comisiones: { fondo: "bg-celeste", texto: "text-[#4a8fcf]", icono: CreditCard },
-  Impuestos: { fondo: "bg-durazno", texto: "text-[#d98250]", icono: Landmark },
-};
-
-export default function ResumenPage() {
+export default function ResumenPage({ searchParams }: PageProps<"/">) {
   return (
     <Suspense fallback={<Cargando />}>
-      <Resumen />
+      <Resumen searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -31,7 +26,7 @@ function Cargando() {
   return (
     <>
       <Encabezado titulo="Resumen" />
-      <div className="grid animate-pulse gap-6 lg:grid-cols-[1fr_1.15fr]">
+      <div className="grid animate-pulse gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="h-[300px] rounded-[24px] bg-azul" />
         <div className="h-[300px] rounded-[24px] bg-pill" />
       </div>
@@ -39,40 +34,67 @@ function Cargando() {
   );
 }
 
-async function Resumen() {
+/** "2026-11" → "2026-11-30" */
+const ultimoDia = (mes: string) => {
+  const [a, m] = mes.split("-").map(Number);
+  return `${mes}-${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, "0")}`;
+};
+
+const egresosDe = (m: Mes) => GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo;
+
+function sumar(meses: Mes[]): Mes {
+  return {
+    mes: "anual",
+    ventas: meses.reduce((s, m) => s + m.ventas, 0),
+    grupos: Object.fromEntries(GRUPOS.map((g) => [g, meses.reduce((s, m) => s + m.grupos[g], 0)])) as Mes["grupos"],
+    sinGrupo: meses.reduce((s, m) => s + m.sinGrupo, 0),
+    ganancia: meses.reduce((s, m) => s + m.ganancia, 0),
+  };
+}
+
+async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   await connection(); // datos siempre frescos
-  const [meses, sync] = await Promise.all([estadoDeResultados(ANIO), ultimaSincronizacion()]);
+  const [meses, sync, params] = await Promise.all([estadoDeResultados(ANIO), ultimaSincronizacion(), searchParams]);
   const hoy = new Date().toLocaleDateString("en-CA", { timeZone: ZONA }).slice(0, 7);
 
-  const egresosDe = (m: Mes) => GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo;
-  const ventasAnio = meses.reduce((s, m) => s + m.ventas, 0);
-  const totalGrupo = (g: Grupo) => meses.reduce((s, m) => s + m.grupos[g], 0);
-  const cerrados = meses.filter((m) => m.mes < hoy);
-  const ultimo = cerrados.at(-1);
+  // Período elegido: un mes ("2026-11") o el año ("anual"). Por defecto, el último mes cerrado.
+  const pedido = typeof params.periodo === "string" ? params.periodo : undefined;
+  const ultimoCerrado = meses.filter((m) => m.mes < hoy).at(-1)?.mes ?? meses.at(-1)?.mes ?? "anual";
+  const periodo = pedido === "anual" || meses.some((m) => m.mes === pedido) ? pedido! : ultimoCerrado;
+  const esAnual = periodo === "anual";
 
-  const avisos: { titulo: string; texto: string }[] = [];
-  const conPerdida = cerrados.filter((m) => m.ganancia < 0);
-  if (conPerdida.length) {
-    avisos.push({
-      titulo: `${conPerdida.map((m) => nombreMes(m.mes, true)).join(", ")} con pérdida`,
-      texto: conPerdida.map((m) => `${nombreMes(m.mes, true)}: ${pesosCorto(m.ganancia)}`).join(" · "),
-    });
-  }
-  avisos.push({
-    titulo: "Gastos incompletos",
-    texto: "Comisiones e Impuestos se anotan completos recién desde noviembre. Los meses anteriores pueden mostrar más ganancia de la real.",
-  });
+  const datos = esAnual ? sumar(meses) : meses.find((m) => m.mes === periodo)!;
+  const nombrePeriodo = esAnual ? `Año ${ANIO}` : `${nombreMes(periodo, true)} ${ANIO}`;
+  const desde = esAnual ? `${ANIO}-01-01` : `${periodo}-01`;
+  const hasta = esAnual ? `${ANIO}-12-31` : ultimoDia(periodo);
+  const movs = await movimientos(desde, hasta);
+  const avisos = calcularAvisos(meses, periodo, hoy);
+  const egresos = egresosDe(datos);
+  const gano = datos.ganancia >= 0;
+
+  const opciones: OpcionPeriodo[] = [
+    { valor: "anual", nombre: `Año ${ANIO}` },
+    ...[...meses].reverse().map((m) => ({
+      valor: m.mes,
+      nombre: `${nombreMes(m.mes, true)} ${ANIO}`,
+      detalle: m.mes === hoy ? "en curso" : undefined,
+    })),
+  ];
 
   return (
     <>
-      <Encabezado titulo="Resumen" avisos={avisos.length} />
+      <Encabezado titulo="Resumen">
+        <SelectorPeriodo opciones={opciones} actual={periodo} />
+        <Avisos avisos={avisos} periodo={nombrePeriodo} />
+      </Encabezado>
 
-      {/* Fila de arriba: resultado + grupos */}
-      <div className="grid gap-x-6 gap-y-10 lg:grid-cols-[1fr_1.15fr]">
+      {/* Fila 1: gráfico del año + resultado del período */}
+      <div className="grid gap-x-6 gap-y-10 lg:grid-cols-[1.3fr_1fr]">
         <section className="flex flex-col">
-          <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Resultado</h2>
+          <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Resultado {ANIO}</h2>
           <div className="flex-1">
             <GraficoResultado
+              destacado={esAnual ? undefined : nombreMes(periodo, true)}
               datos={meses.map((m) => ({
                 mes: nombreMes(m.mes, true),
                 ganancia: m.ganancia,
@@ -83,127 +105,110 @@ async function Resumen() {
           </div>
         </section>
 
-        <section className="min-w-0">
-          <div className="mb-5 flex items-baseline justify-between">
-            <h2 className="text-[22px] font-extrabold tracking-tight">Gastos por grupo</h2>
-            <span className="text-xs font-bold text-gris">deslizá →</span>
-          </div>
-          <div className="sin-barra -mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-1">
-            {GRUPOS.map((g) => {
-              const { fondo, texto, icono: Icono } = ESTILO_GRUPO[g];
-              const total = totalGrupo(g);
-              return (
-                <article key={g} className={`flex h-[260px] w-[170px] shrink-0 snap-start flex-col rounded-[24px] p-5 ${fondo}`}>
-                  <div className="flex items-start justify-between">
-                    <p className="text-[21px] font-extrabold leading-tight tracking-tight">{pesosCorto(total)}</p>
-                    <MoreVertical size={18} className="mt-1 shrink-0 text-black/30" />
-                  </div>
-                  <p className="mt-2 text-sm font-semibold text-[#4a5361]">{g}</p>
-                  <div className="mt-auto flex items-center justify-between">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm">
-                      <Icono size={22} strokeWidth={1.9} />
-                    </span>
-                    <span className={`text-sm font-bold ${texto}`}>{porcentaje(total / ventasAnio)}</span>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-          <p className="mt-3 text-xs font-semibold text-gris">Total 2026 y porcentaje sobre las ventas.</p>
-        </section>
-      </div>
-
-      {/* Fila de abajo: meses + avisos */}
-      <div className="mt-12 grid gap-x-8 gap-y-10 xl:grid-cols-[1.35fr_1fr]">
-        <section id="meses" className="min-w-0">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[22px] font-extrabold tracking-tight">
-              {ultimo
-                ? <>{nombreMes(ultimo.mes, true)} {ultimo.ganancia >= 0 ? "ganó" : "perdió"} <span className={ultimo.ganancia >= 0 ? "text-gana" : "text-pierde"}>{pesosCorto(Math.abs(ultimo.ganancia))}</span></>
-                : "Mes a mes"}
-            </h2>
-            <span className="rounded-full bg-pill px-4 py-2 text-sm font-bold">Mes a mes · {ANIO}</span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead>
-                <tr className="text-left text-xs font-semibold text-gris">
-                  <th className="pb-3 font-semibold">Mes</th>
-                  <th className="pb-3 text-right font-semibold">Ventas</th>
-                  <th className="pb-3 text-right font-semibold">Egresos</th>
-                  <th className="pb-3 text-right font-semibold">Ganancia</th>
-                  <th className="pb-3 text-right font-semibold">Margen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {meses.map((m) => {
-                  const enCurso = m.mes === hoy;
-                  const color = m.ganancia >= 0 ? "text-gana" : "text-pierde";
-                  return (
-                    <tr key={m.mes}>
-                      <td className="py-2.5">
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-tinta text-[11px] font-extrabold uppercase text-white">
-                            {nombreMes(m.mes)}
-                          </span>
-                          <span>
-                            <span className="block font-bold">{nombreMes(m.mes, true)}</span>
-                            <span className="block text-xs font-semibold text-gris">{enCurso ? "en curso" : ANIO}</span>
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-2.5 text-right font-bold tabular-nums">{pesos(m.ventas)}</td>
-                      <td className="py-2.5 text-right font-semibold tabular-nums text-[#4a5361]">{pesos(egresosDe(m))}</td>
-                      <td className={`py-2.5 text-right font-bold tabular-nums ${color}`}>{pesos(m.ganancia)}</td>
-                      <td className={`py-2.5 text-right font-semibold tabular-nums ${color}`}>{porcentaje(m.ganancia / m.ventas, true)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section id="avisos" className="relative self-start">
-          <div className="absolute inset-x-6 -bottom-4 h-full rounded-[28px] bg-[#ececec]" aria-hidden />
-          <div className="relative overflow-hidden rounded-[28px] bg-[#222] px-7 pb-8 pt-8 text-white">
-            <TarjetasDecorativas />
-            <p className="relative text-[28px] font-bold leading-[1.25] tracking-tight">
-              Ojo con estos{" "}
-              <span className="inline-block -rotate-3 rounded-xl border-2 border-white px-2 text-[24px] font-extrabold italic leading-snug text-[#d9cdf7]">
-                {avisos.length}
-              </span>{" "}
-              avisos del tablero
-            </p>
-            <ul className="relative mt-5 space-y-4">
-              {avisos.map((a) => (
-                <li key={a.titulo}>
-                  <p className="text-[15px] font-bold">{a.titulo}</p>
-                  <p className="mt-1 max-w-[340px] text-sm font-medium leading-relaxed text-white/70">{a.texto}</p>
-                </li>
-              ))}
-            </ul>
-            <a
-              href="#estado"
-              className="relative mt-7 inline-block rounded-full bg-[#bfdcf7] px-6 py-3 text-sm font-bold text-tinta shadow-[0_6px_16px_rgba(0,0,0,0.35)] transition hover:bg-[#d3e7fa]"
-            >
-              Ver el detalle
-            </a>
+        <section className="flex flex-col">
+          <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">{nombrePeriodo}</h2>
+          <div className="relative flex-1">
+            <div className="absolute inset-x-6 -bottom-3 h-full rounded-[28px] bg-[#ececec]" aria-hidden />
+            <div className="relative flex h-full flex-col overflow-hidden rounded-[28px] bg-[#222] px-7 pb-7 pt-7 text-white">
+              <TarjetasDecorativas />
+              <p className="relative text-[15px] font-semibold text-white/60">
+                {esAnual ? "En lo que va del año" : periodo === hoy ? "En lo que va del mes" : "En el mes"}
+              </p>
+              <p className="relative mt-2 text-[30px] font-bold leading-[1.2] tracking-tight">
+                <span className={`inline-block -rotate-2 rounded-xl border-2 px-2 text-[26px] font-extrabold italic ${gano ? "border-[#8fe0ad] text-[#8fe0ad]" : "border-[#ff9a92] text-[#ff9a92]"}`}>
+                  {gano ? "ganamos" : "perdimos"}
+                </span>{" "}
+                <span className="whitespace-nowrap">{pesos(Math.abs(datos.ganancia))}</span>
+              </p>
+              <dl className="relative mt-6 grid max-w-[340px] grid-cols-3 gap-3 text-sm">
+                <div>
+                  <dt className="text-xs font-semibold text-white/50">Ventas</dt>
+                  <dd className="mt-0.5 font-bold">{pesos(datos.ventas)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-white/50">Egresos</dt>
+                  <dd className="mt-0.5 font-bold">{pesos(egresos)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-white/50">Margen</dt>
+                  <dd className={`mt-0.5 font-bold ${gano ? "text-[#8fe0ad]" : "text-[#ff9a92]"}`}>{porcentaje(datos.ganancia / datos.ventas)}</dd>
+                </div>
+              </dl>
+              <a
+                href="#estado"
+                className="relative mt-auto inline-block self-start rounded-full bg-[#bfdcf7] px-6 py-3 text-sm font-bold text-tinta shadow-[0_6px_16px_rgba(0,0,0,0.35)] transition hover:bg-[#d3e7fa]"
+                style={{ marginTop: "max(1.75rem, auto)" }}
+              >
+                Ver estado de resultados
+              </a>
+            </div>
           </div>
         </section>
       </div>
+
+      {/* Fila 2: gastos por grupo del período */}
+      <section className="mt-12">
+        <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Gastos por grupo · {nombrePeriodo}</h2>
+        <GastosPorGrupo movimientos={movs} ventas={datos.ventas} periodo={nombrePeriodo} />
+      </section>
+
+      {/* Fila 3: mes a mes (tocá un mes para elegirlo) */}
+      <section className="mt-12">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[22px] font-extrabold tracking-tight">Mes a mes</h2>
+          <span className="text-xs font-bold text-gris">Tocá un mes para verlo en detalle</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[620px] text-sm">
+            <thead>
+              <tr className="text-left text-xs font-semibold text-gris">
+                <th className="pb-3 pl-2 font-semibold">Mes</th>
+                <th className="pb-3 text-right font-semibold">Ventas</th>
+                <th className="pb-3 text-right font-semibold">Egresos</th>
+                <th className="pb-3 text-right font-semibold">Ganancia</th>
+                <th className="pb-3 pr-2 text-right font-semibold">Margen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {meses.map((m) => {
+                const color = m.ganancia >= 0 ? "text-gana" : "text-pierde";
+                const activo = m.mes === periodo;
+                const href = `/?periodo=${m.mes}`;
+                return (
+                  <tr key={m.mes} className={`transition ${activo ? "bg-pill" : "hover:bg-[#fafbfc]"}`}>
+                    <td className="rounded-l-2xl py-2 pl-2">
+                      <Link href={href} scroll={false} className="flex items-center gap-3">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-tinta text-[11px] font-extrabold uppercase text-white">
+                          {nombreMes(m.mes)}
+                        </span>
+                        <span>
+                          <span className="block font-bold">{nombreMes(m.mes, true)}</span>
+                          <span className="block text-xs font-semibold text-gris">{m.mes === hoy ? "en curso" : ANIO}</span>
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="py-2 text-right font-bold tabular-nums"><Link href={href} scroll={false} className="block">{pesos(m.ventas)}</Link></td>
+                    <td className="py-2 text-right font-semibold tabular-nums text-[#4a5361]"><Link href={href} scroll={false} className="block">{pesos(egresosDe(m))}</Link></td>
+                    <td className={`py-2 text-right font-bold tabular-nums ${color}`}><Link href={href} scroll={false} className="block">{pesos(m.ganancia)}</Link></td>
+                    <td className={`rounded-r-2xl py-2 pr-2 text-right font-semibold tabular-nums ${color}`}><Link href={href} scroll={false} className="block">{porcentaje(m.ganancia / m.ventas)}</Link></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* Estado de resultados completo */}
-      <section id="estado" className="mt-14">
-        <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Estado de resultados</h2>
+      <section id="estado" className="mt-14 scroll-mt-6">
+        <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Estado de resultados {ANIO}</h2>
         <div className="overflow-x-auto rounded-[24px] bg-pill p-2">
           <table className="w-full min-w-[980px] border-separate border-spacing-0 rounded-[18px] bg-white text-sm tabular-nums">
             <thead>
               <tr className="text-xs font-semibold text-gris">
                 <th className="sticky left-0 rounded-tl-[18px] bg-white px-4 py-3 text-left font-semibold">Concepto</th>
                 {meses.map((m) => (
-                  <th key={m.mes} className="px-3 py-3 text-right font-semibold">{nombreMes(m.mes)}</th>
+                  <th key={m.mes} className={`px-3 py-3 text-right font-semibold ${m.mes === periodo ? "text-tinta" : ""}`}>{nombreMes(m.mes)}</th>
                 ))}
                 <th className="rounded-tr-[18px] px-4 py-3 text-right font-bold text-tinta">Total</th>
               </tr>
@@ -213,9 +218,7 @@ async function Resumen() {
               {GRUPOS.map((g) => (
                 <FilaEstado key={g} etiqueta={g} punto={ESTILO_GRUPO[g].fondo} valores={meses.map((m) => -m.grupos[g])} />
               ))}
-              {meses.some((m) => m.sinGrupo) && (
-                <FilaEstado etiqueta="Sin grupo" valores={meses.map((m) => -m.sinGrupo)} />
-              )}
+              {meses.some((m) => m.sinGrupo) && <FilaEstado etiqueta="Sin grupo" valores={meses.map((m) => -m.sinGrupo)} />}
               <FilaEstado etiqueta="Ganancia neta" valores={meses.map((m) => m.ganancia)} fuerte color />
             </tbody>
           </table>

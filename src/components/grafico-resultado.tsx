@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import { Area, AreaChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 import { MoreVertical } from "lucide-react";
 
@@ -26,7 +26,7 @@ function Globito({ active, payload, label }: TooltipContentProps<ValueType, Name
   );
 }
 
-export function GraficoResultado({ datos }: { datos: PuntoMes[] }) {
+export function GraficoResultado({ datos, destacado }: { datos: PuntoMes[]; destacado?: string }) {
   const [metrica, setMetrica] = useState<Clave>("ganancia");
   const total = datos.reduce((s, d) => s + d[metrica], 0);
   const nombre = METRICAS.find((m) => m.clave === metrica)!.nombre;
@@ -60,6 +60,7 @@ export function GraficoResultado({ datos }: { datos: PuntoMes[] }) {
               position={{ y: 0 }}
               isAnimationActive={false}
             />
+            {destacado && <ReferenceLine x={destacado} stroke="#6fa6dd" strokeDasharray="3 3" />}
             <Area
               type="linear"
               baseValue="dataMin"
@@ -70,6 +71,16 @@ export function GraficoResultado({ datos }: { datos: PuntoMes[] }) {
               fill="url(#relleno)"
               activeDot={{ r: 7, fill: "#6fa6dd", stroke: "#fff", strokeWidth: 3 }}
             />
+            {destacado && (
+              <ReferenceDot
+                x={destacado}
+                y={datos.find((d) => d.mes === destacado)?.[metrica] ?? 0}
+                r={6}
+                fill="#6fa6dd"
+                stroke="#fff"
+                strokeWidth={3}
+              />
+            )}
           </AreaChart>
         </ResponsiveContainer>
 

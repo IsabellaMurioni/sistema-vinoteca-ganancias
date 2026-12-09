@@ -57,3 +57,13 @@ input::-ms-reveal,
 input::-ms-clear {
   display: none;
 }
+
+/* Campos del login: que el autocompletado del navegador no los pinte de blanco */
+.campo-vidrio:-webkit-autofill,
+.campo-vidrio:-webkit-autofill:hover,
+.campo-vidrio:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.06) inset;
+  transition: background-color 9999s ease-out 0s;
+}
