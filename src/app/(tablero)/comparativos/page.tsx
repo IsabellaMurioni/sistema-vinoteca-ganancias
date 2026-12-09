@@ -82,10 +82,10 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
   ];
 
   const nombreB = `${b.nombre}${mismosDias ? " (mismos días)" : ""}`;
-  const tarjeta = (p: Periodo, d: Datos, lado: "A" | "B", oscura: boolean) => (
-    <div className={`relative flex flex-col overflow-hidden rounded-[28px] p-7 ${oscura ? "bg-[#222] text-white" : "bg-pill"}`}>
+  const tarjeta = (p: Periodo, d: Datos, lado: "A" | "B") => (
+    <div className="relative flex flex-col rounded-[28px] border border-white/70 bg-[#e9ecf0]/70 p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_30px_rgba(30,30,30,0.05)] backdrop-blur-xl focus-within:z-30">
       <div className="flex items-center justify-between gap-3">
-        <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${oscura ? "bg-white/10" : "bg-white"}`}>Período {lado}</span>
+        <span className="rounded-full border border-white/80 bg-white/60 px-4 py-2 text-[15px] font-extrabold tracking-tight backdrop-blur-md">Período {lado}</span>
         <SelectorPeriodo
           anios={p.anios}
           actual={p.periodo}
@@ -94,26 +94,26 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
           hoy={p.hoy}
           parametro={lado.toLowerCase()}
           otros={lado === "A" ? { b: b.periodo } : { a: a.periodo }}
-          oscuro={!oscura}
+          oscuro
         />
       </div>
-      <p className={`mt-6 text-sm font-semibold ${oscura ? "text-white/55" : "text-gris"}`}>
+      <p className={`mt-6 text-sm font-semibold text-gris`}>
         Ganancia neta{p.enCurso ? " (parcial, en curso)" : ""}
       </p>
-      <p className={`mt-1 text-[32px] font-extrabold leading-tight tracking-tight ${p.enCurso ? "" : d.ganancia >= 0 ? (oscura ? "text-[#8fe0ad]" : "text-gana") : oscura ? "text-[#ff9a92]" : "text-pierde"}`}>
+      <p className={`mt-1 text-[32px] font-extrabold leading-tight tracking-tight ${p.enCurso ? "" : d.ganancia >= 0 ? "text-gana" : "text-pierde"}`}>
         {pesos(d.ganancia)}
       </p>
       <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
         <div>
-          <dt className={`text-xs font-semibold ${oscura ? "text-white/50" : "text-gris"}`}>Ventas</dt>
+          <dt className={`text-xs font-semibold text-gris`}>Ventas</dt>
           <dd className="mt-0.5 font-bold">{pesos(d.ventas)}</dd>
         </div>
         <div>
-          <dt className={`text-xs font-semibold ${oscura ? "text-white/50" : "text-gris"}`}>Egresos</dt>
+          <dt className={`text-xs font-semibold text-gris`}>Egresos</dt>
           <dd className="mt-0.5 font-bold">{pesos(d.egresos)}</dd>
         </div>
         <div>
-          <dt className={`text-xs font-semibold ${oscura ? "text-white/50" : "text-gris"}`}>Margen</dt>
+          <dt className={`text-xs font-semibold text-gris`}>Margen</dt>
           <dd className="mt-0.5 font-bold">{porcentaje(d.margen)}</dd>
         </div>
       </dl>
@@ -126,8 +126,8 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
 
       {/* Los dos períodos */}
       <div className="relative grid gap-4 md:grid-cols-2">
-        {tarjeta(a, da, "A", true)}
-        {tarjeta(b, db, "B", false)}
+        {tarjeta(a, da, "A")}
+        {tarjeta(b, db, "B")}
         <Link
           href={`/comparativos?a=${b.periodo}&b=${a.periodo}`}
           scroll={false}
