@@ -144,7 +144,7 @@ async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {kpis.map(({ titulo, valor, actual: a, previo, fondo, icono: Icono, nota }) => {
-          const conDetalle = titulo === "Cantidad de ventas";
+          const conDetalle = titulo === "Cantidad de ventas" || titulo === "Ventas";
           const tarjeta = (
             <div className={`flex h-full min-h-[170px] flex-col rounded-[24px] p-6 ${fondo} ${conDetalle ? "transition group-hover:-translate-y-0.5 group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.08)]" : ""}`}>
               <div className="flex items-start justify-between gap-3">
