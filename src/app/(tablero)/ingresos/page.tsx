@@ -9,6 +9,7 @@ import { DetalleVentas } from "@/components/detalle-ventas";
 import { cobrosPorMedio, diasConVentasPorSemana, mejoresDias, resumenVentas, serieVentas, ventasPorDiaYHora } from "@/lib/ingresos";
 import { PRIMER_MES, resolverPeriodo, ultimoDia } from "@/lib/periodo";
 import { MESES_CORTOS, nombreMes, pesos } from "@/lib/formato";
+import { Luces, LUCES } from "@/components/luces";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -146,7 +147,8 @@ async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">
         {kpis.map(({ titulo, valor, actual: a, previo, fondo, icono: Icono, nota }) => {
           const conDetalle = titulo === "Cantidad de ventas" || titulo === "Ventas";
           const tarjeta = (
-            <div className={`flex h-full min-h-[170px] flex-col rounded-[24px] p-6 ${fondo} ${conDetalle ? "transition group-hover:-translate-y-0.5 group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.08)]" : ""}`}>
+            <div className={`relative isolate flex h-full min-h-[170px] flex-col overflow-hidden rounded-[24px] p-6 ${fondo} ${conDetalle ? "transition group-hover:-translate-y-0.5 group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.08)]" : ""}`}>
+              {LUCES[fondo] && <Luces colores={LUCES[fondo]} />}
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-semibold text-[#4a5361]">{titulo}</p>
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">

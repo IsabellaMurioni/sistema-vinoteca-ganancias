@@ -81,3 +81,23 @@ input::-ms-clear {
   border: 3px solid #fff;
 }
 .barra-moderna::-webkit-scrollbar-thumb:hover { background: #a9afb9; }
+
+/* Luces animadas de las tarjetas */
+@keyframes luz-a {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(45%, 25%) scale(1.15); }
+  100% { transform: translate(90%, 10%) scale(0.95); }
+}
+@keyframes luz-b {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-50%, -30%) scale(1.2); }
+  100% { transform: translate(-95%, -5%) scale(1); }
+}
+@keyframes luz-c {
+  0% { transform: translate(0, 0) scale(0.9); }
+  50% { transform: translate(-60%, 40%) scale(1.1); }
+  100% { transform: translate(-20%, 70%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .luz { animation: none !important; }
+}

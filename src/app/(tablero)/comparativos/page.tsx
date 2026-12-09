@@ -6,6 +6,7 @@ import { Encabezado } from "@/components/encabezado";
 import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Variacion } from "@/components/variacion";
 import { GraficoMargen } from "@/components/grafico-margen";
+import { Luces } from "@/components/luces";
 import { estadoDeResultados, movimientos, GRUPOS, type Mes, type Movimiento } from "@/lib/resultados";
 import { resumenVentas } from "@/lib/ingresos";
 import { ESTILO_GRUPO, type Grupo } from "@/lib/grupos";
@@ -85,21 +86,16 @@ async function Comparativos({ searchParams }: { searchParams: PageProps<"/compar
   const tope = Math.max(da.ventas, da.egresos, db.ventas, db.egresos, 1);
   const lado = (p: Periodo, d: Datos, letra: "A" | "B") => {
     const positivo = d.ganancia >= 0;
-    const tinte = p.enCurso ? "rgba(224,164,58,0.22)" : positivo ? "rgba(58,190,115,0.24)" : "rgba(235,90,80,0.26)";
+    const tinte = p.enCurso ? "rgba(224,164,58,0.4)" : positivo ? "rgba(58,190,115,0.42)" : "rgba(235,90,80,0.45)";
     const barras = [
       { nombre: "Ventas", valor: d.ventas, color: "linear-gradient(90deg,rgba(255,255,255,0.35),#ffffff)" },
       { nombre: "Egresos", valor: d.egresos, color: "linear-gradient(90deg,rgba(255,255,255,0.12),rgba(255,255,255,0.45))" },
     ];
     return (
-      <div className="relative rounded-[30px] bg-[#111113] p-7 text-white ring-1 ring-white/[0.07] focus-within:z-30 sm:p-9">
-        {/* Luces */}
+      <div className="relative isolate rounded-[30px] bg-[#111113] p-7 text-white ring-1 ring-white/[0.07] focus-within:z-30 sm:p-9">
+        <Luces colores={["rgba(255,255,255,0.16)", tinte, "rgba(255,255,255,0.07)"]} fuerza={1} />
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[30px]">
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `radial-gradient(70% 90% at ${letra === "A" ? "0% 0%" : "100% 0%"}, rgba(255,255,255,0.13), transparent 65%), radial-gradient(60% 70% at ${letra === "A" ? "100% 100%" : "0% 100%"}, ${tinte}, transparent 70%)`,
-            }}
-          />
+
           <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
         </div>
 

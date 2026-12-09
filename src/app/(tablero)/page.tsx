@@ -11,6 +11,7 @@ import { GraficoResultado } from "@/components/grafico-resultado";
 import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Avisos } from "@/components/avisos";
 import { GastosPorGrupo } from "@/components/gastos-por-grupo";
+import { Luces } from "@/components/luces";
 
 
 export default function ResumenPage({ searchParams }: PageProps<"/">) {
@@ -94,7 +95,10 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
           <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">{nombrePeriodo}</h2>
           <div className="relative flex-1">
             <div className="absolute inset-x-6 -bottom-3 h-full rounded-[28px] bg-[#ececec]" aria-hidden />
-            <div className="relative flex h-full flex-col overflow-hidden rounded-[28px] bg-[#222] px-7 pb-7 pt-7 text-white">
+            <div className="relative isolate flex h-full flex-col overflow-hidden rounded-[28px] bg-[#161618] px-7 pb-7 pt-7 text-white">
+              <Luces
+                colores={enCurso ? ["rgba(224,164,58,0.45)", "rgba(255,255,255,0.12)", "rgba(224,164,58,0.25)"] : gano ? ["rgba(58,190,115,0.5)", "rgba(255,255,255,0.12)", "rgba(120,230,170,0.3)"] : ["rgba(235,90,80,0.5)", "rgba(255,255,255,0.12)", "rgba(255,140,120,0.3)"]}
+              />
               <TarjetasDecorativas />
               {enCurso ? (
                 <>

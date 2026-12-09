@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Area, AreaChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 import { MoreVertical } from "lucide-react";
+import { Luces, LUCES } from "./luces";
 
 export type PuntoMes = { mes: string; ganancia: number; ventas: number; egresos: number };
 
@@ -32,7 +33,8 @@ export function GraficoResultado({ datos, destacado, anio }: { datos: PuntoMes[]
   const nombre = `${METRICAS.find((m) => m.clave === metrica)!.nombre} ${anio}`;
 
   return (
-    <div className="relative flex h-full min-h-[280px] flex-col overflow-hidden rounded-[24px] bg-azul">
+    <div className="relative isolate flex h-full min-h-[280px] flex-col overflow-hidden rounded-[24px] bg-azul">
+      <Luces colores={LUCES["bg-azul"]} />
       <div className="flex items-start justify-between px-7 pt-6">
         <div>
           <p className={`text-[28px] font-extrabold tracking-tight ${metrica === "ganancia" && total < 0 ? "text-pierde" : ""}`}>

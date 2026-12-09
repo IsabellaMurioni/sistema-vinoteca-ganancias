@@ -13,6 +13,7 @@ import { resumenVentas } from "@/lib/ingresos";
 import { ESTILO_GRUPO, GRUPOS, type Grupo } from "@/lib/grupos";
 import { PRIMER_MES, resolverPeriodo } from "@/lib/periodo";
 import { nombreMes, pesos, porcentaje } from "@/lib/formato";
+import { Luces, LUCES } from "@/components/luces";
 
 /** Desde qué mes Comisiones e Impuestos se anotan completos en Pangea. */
 const MES_GASTOS_COMPLETOS = "2026-11";
@@ -136,7 +137,8 @@ async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["se
         {kpis.map(({ titulo, valor, pie, fondo, icono: Icono }) => {
           const conDetalle = titulo !== "Peso sobre las ventas";
           const tarjeta = (
-            <div className={`flex h-full min-h-[170px] flex-col rounded-[24px] p-6 ${fondo} ${conDetalle ? "transition group-hover:-translate-y-0.5 group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.08)]" : ""}`}>
+            <div className={`relative isolate flex h-full min-h-[170px] flex-col overflow-hidden rounded-[24px] p-6 ${fondo} ${conDetalle ? "transition group-hover:-translate-y-0.5 group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.08)]" : ""}`}>
+              {LUCES[fondo] && <Luces colores={LUCES[fondo]} />}
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-semibold text-[#4a5361]">{titulo}</p>
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
