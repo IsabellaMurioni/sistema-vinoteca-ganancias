@@ -1,0 +1,62 @@
+-- Esquema de la base del tablero de ganancias.
+-- Los datos se copian desde Pangea (solo lectura) a partir del 2026-01-01.
+-- No se guardan nombres de personas ni notas.
+-- Se puede correr varias veces sin romper nada (IF NOT EXISTS).
+
+create table if not exists ventas (
+  id           bigint generated always as identity primary key,
+  fecha        date          not null,
+  hora         timestamp,
+  comprobante  text          not null,
+  punto_venta  text          not null,           -- '0005' factura B, '0205' facturación
+  tipo_afip    integer,                          -- 6 = Factura B, 8 = Nota de crédito B
+  importe      numeric(14,2) not null            -- notas de crédito vienen en negativo
+);
+create index if not exists ventas_fecha_idx on ventas (fecha);
+
+create table if not exists compras (
+  id           bigint generated always as identity primary key,
+  fecha        date          not null,
+  hora         timestamp,
+  comprobante  text          not null,
+  concepto     text          not null,
+  importe      numeric(14,2) not null
+);
+create index if not exists compras_fecha_idx on compras (fecha);
+
+create table if not exists gastos (
+  id           bigint generated always as identity primary key,
+  fecha        date          not null,
+  hora         timestamp,
+  comprobante  text          not null,
+  concepto     text          not null,
+  importe      numeric(14,2) not null
+);
+create index if not exists gastos_fecha_idx on gastos (fecha);
+
+-- A qué grupo del estado de resultados va cada concepto.
+create table if not exists grupos_gastos (
+  concepto text primary key,
+  grupo    text not null check (grupo in
+             ('Mercadería', 'Personal', 'Estructura', 'Comisiones', 'Impuestos', 'No cuenta'))
+);
+
+-- Registro de cada sincronización con Pangea.
+create table if not exists sincronizaciones (
+  id      bigint generated always as identity primary key,
+  inicio  timestamptz not null default now(),
+  fin     timestamptz,
+  desde   date not null,
+  hasta   date not null,
+  ok      boolean,
+  filas   jsonb,          -- ej. {"ventas": 300, "compras": 5, "gastos": 20}
+  error   text
+);
+
+-- Seguridad: con RLS activo y sin políticas, nadie puede leer ni escribir
+-- desde la API pública de Supabase. Nuestro servidor se conecta directo y no se ve afectado.
+alter table ventas           enable row level security;
+alter table compras          enable row level security;
+alter table gastos           enable row level security;
+alter table grupos_gastos    enable row level security;
+alter table sincronizaciones enable row level security;
