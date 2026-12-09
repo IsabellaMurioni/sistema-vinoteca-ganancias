@@ -11,10 +11,10 @@ const fecha = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
 type Orden = "recientes" | "mayor";
 
 /** Todos los gastos del período, con buscador, filtro por grupo y orden. */
-export function ListaGastos({ movimientos }: { movimientos: Movimiento[] }) {
+export function ListaGastos({ movimientos, ordenInicial = "recientes" }: { movimientos: Movimiento[]; ordenInicial?: Orden }) {
   const [busqueda, setBusqueda] = useState("");
   const [grupo, setGrupo] = useState<Grupo | "todos">("todos");
-  const [orden, setOrden] = useState<Orden>("recientes");
+  const [orden, setOrden] = useState<Orden>(ordenInicial);
 
   const lista = useMemo(() => {
     const q = busqueda.trim().toLowerCase().replace(/[$.\s]/g, "");

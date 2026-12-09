@@ -67,7 +67,7 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
 
   return (
     <>
-      <Encabezado titulo="Resumen">
+      <Encabezado titulo="Resumen" etiqueta={nombrePeriodo}>
         <SelectorPeriodo anios={anios} actual={periodo} nombre={nombrePeriodo} desde={PRIMER_MES} hoy={hoy} />
         <Avisos avisos={avisos} periodo={nombrePeriodo} />
       </Encabezado>

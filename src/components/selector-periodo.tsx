@@ -16,12 +16,18 @@ export function SelectorPeriodo({
   nombre,
   desde,
   hoy,
+  parametro = "periodo",
+  otros = {},
+  oscuro = false,
 }: {
   anios: number[];
   actual: string;
   nombre: string;
   desde: string; // primer mes con datos, "2026-01"
   hoy: string; // mes en curso, "2026-12"
+  parametro?: string; // nombre del parámetro en la dirección
+  otros?: Record<string, string>; // otros parámetros a conservar
+  oscuro?: boolean;
 }) {
   const router = useRouter();
   const ruta = usePathname();
@@ -45,7 +51,7 @@ export function SelectorPeriodo({
 
   const elegir = (valor: string) => {
     setAbierto(false);
-    startTransition(() => router.push(`${ruta}?periodo=${valor}`, { scroll: false }));
+    startTransition(() => router.push(`${ruta}?${new URLSearchParams({ ...otros, [parametro]: valor })}`, { scroll: false }));
   };
 
   const abrir = () => {
@@ -60,7 +66,7 @@ export function SelectorPeriodo({
         onClick={abrir}
         aria-haspopup="dialog"
         aria-expanded={abierto}
-        className="flex h-12 items-center gap-2 rounded-full bg-pill pl-4 pr-3 text-sm font-bold transition hover:bg-[#e6e9ee]"
+        className={`flex h-12 items-center gap-2 rounded-full pl-4 pr-3 text-sm font-bold transition ${oscuro ? "bg-tinta text-white hover:bg-black" : "bg-pill text-tinta hover:bg-[#e6e9ee]"}`}
       >
         {cargando ? <LoaderCircle size={18} className="animate-spin" /> : <CalendarDays size={18} strokeWidth={1.8} />}
         {nombre}
@@ -71,7 +77,7 @@ export function SelectorPeriodo({
         <div
           role="dialog"
           aria-label="Elegir período"
-          className="absolute left-0 z-40 mt-2 w-[300px] rounded-[22px] border border-black/5 bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,0.15)] md:left-auto md:right-0"
+          className="absolute left-0 z-40 mt-2 w-[300px] rounded-[22px] border border-black/5 bg-white p-4 text-tinta shadow-[0_20px_50px_rgba(0,0,0,0.15)] md:left-auto md:right-0"
         >
           {/* Años */}
           <div className="flex gap-1 rounded-full bg-pill p-1">
@@ -91,7 +97,7 @@ export function SelectorPeriodo({
           <button
             type="button"
             onClick={() => elegir(String(anio))}
-            className={`mt-3 w-full rounded-2xl px-4 py-3 text-left text-sm font-bold transition ${actual === String(anio) ? "bg-tinta text-white" : "bg-pill hover:bg-[#e6e9ee]"}`}
+            className={`mt-3 w-full rounded-2xl px-4 py-3 text-left text-sm font-bold transition ${actual === String(anio) ? "bg-tinta text-white" : "bg-pill text-tinta hover:bg-[#e6e9ee]"}`}
           >
             Año completo {anio}
             {String(anio) === hoy.slice(0, 4) && <span className="ml-2 text-xs font-semibold opacity-60">en curso</span>}

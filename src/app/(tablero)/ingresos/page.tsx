@@ -130,7 +130,7 @@ async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">
 
   return (
     <>
-      <Encabezado titulo="Ingresos">
+      <Encabezado titulo="Ingresos" etiqueta={p.nombre}>
         <SelectorPeriodo anios={p.anios} actual={p.periodo} nombre={p.nombre} desde={PRIMER_MES} hoy={p.hoy} />
       </Encabezado>
 
