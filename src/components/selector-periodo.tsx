@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { CalendarDays, ChevronDown, LoaderCircle } from "lucide-react";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -24,6 +24,7 @@ export function SelectorPeriodo({
   hoy: string; // mes en curso, "2026-12"
 }) {
   const router = useRouter();
+  const ruta = usePathname();
   const [abierto, setAbierto] = useState(false);
   const [anio, setAnio] = useState(Number(actual.slice(0, 4)));
   const [cargando, startTransition] = useTransition();
@@ -44,7 +45,7 @@ export function SelectorPeriodo({
 
   const elegir = (valor: string) => {
     setAbierto(false);
-    startTransition(() => router.push(`/?periodo=${valor}`, { scroll: false }));
+    startTransition(() => router.push(`${ruta}?periodo=${valor}`, { scroll: false }));
   };
 
   const abrir = () => {

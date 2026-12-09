@@ -8,9 +8,9 @@ import { MoreVertical } from "lucide-react";
 export type PuntoMes = { mes: string; ganancia: number; ventas: number; egresos: number };
 
 const METRICAS = [
-  { clave: "ganancia", nombre: "Ganancia neta 2026" },
-  { clave: "ventas", nombre: "Ventas 2026" },
-  { clave: "egresos", nombre: "Egresos 2026" },
+  { clave: "ganancia", nombre: "Ganancia neta" },
+  { clave: "ventas", nombre: "Ventas" },
+  { clave: "egresos", nombre: "Egresos" },
 ] as const;
 type Clave = (typeof METRICAS)[number]["clave"];
 
@@ -26,10 +26,10 @@ function Globito({ active, payload, label }: TooltipContentProps<ValueType, Name
   );
 }
 
-export function GraficoResultado({ datos, destacado }: { datos: PuntoMes[]; destacado?: string }) {
+export function GraficoResultado({ datos, destacado, anio }: { datos: PuntoMes[]; destacado?: string; anio: number }) {
   const [metrica, setMetrica] = useState<Clave>("ganancia");
   const total = datos.reduce((s, d) => s + d[metrica], 0);
-  const nombre = METRICAS.find((m) => m.clave === metrica)!.nombre;
+  const nombre = `${METRICAS.find((m) => m.clave === metrica)!.nombre} ${anio}`;
 
   return (
     <div className="relative flex h-full min-h-[280px] flex-col overflow-hidden rounded-[24px] bg-azul">

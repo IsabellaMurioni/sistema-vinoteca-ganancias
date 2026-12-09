@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { estadoDeResultados, movimientos, ultimaSincronizacion, GRUPOS, type Mes } from "@/lib/resultados";
 import { ESTILO_GRUPO } from "@/lib/grupos";
 import { calcularAvisos } from "@/lib/avisos";
+import { PRIMER_MES, ZONA, resolverPeriodo, ultimoDia } from "@/lib/periodo";
 import { nombreMes, pesos, porcentaje } from "@/lib/formato";
 import { Encabezado } from "@/components/encabezado";
 import { GraficoResultado } from "@/components/grafico-resultado";
@@ -11,9 +12,6 @@ import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Avisos } from "@/components/avisos";
 import { GastosPorGrupo } from "@/components/gastos-por-grupo";
 
-const PRIMER_ANIO = 2026; // los datos arrancan en enero 2026
-const PRIMER_MES = "2026-01";
-const ZONA = "America/Argentina/Buenos_Aires";
 
 export default function ResumenPage({ searchParams }: PageProps<"/">) {
   return (
@@ -35,12 +33,6 @@ function Cargando() {
   );
 }
 
-/** "2026-11" → "2026-11-30" */
-const ultimoDia = (mes: string) => {
-  const [a, m] = mes.split("-").map(Number);
-  return `${mes}-${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, "0")}`;
-};
-
 const egresosDe = (m: Mes) => GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo;
 
 function sumar(meses: Mes[]): Mes {
@@ -55,32 +47,17 @@ function sumar(meses: Mes[]): Mes {
 
 async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   await connection(); // datos siempre frescos
-  const params = await searchParams;
-  const fechaHoy = new Date().toLocaleDateString("en-CA", { timeZone: ZONA }); // "2026-12-09"
-  const hoy = fechaHoy.slice(0, 7);
-  const anioActual = Number(hoy.slice(0, 4));
-  const anios = Array.from({ length: anioActual - PRIMER_ANIO + 1 }, (_, i) => PRIMER_ANIO + i);
-
-  // Período elegido: un mes ("2026-11") o un año ("2026"). Por defecto, el último mes cerrado.
-  const pedido = typeof params.periodo === "string" ? params.periodo : "";
-  const valido = /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(pedido) && pedido.slice(0, 7) >= String(PRIMER_ANIO) && pedido.slice(0, 7) <= hoy;
-  const mesAnterior = hoy.endsWith("-01") ? `${anioActual - 1}-12` : `${anioActual}-${String(Number(hoy.slice(5)) - 1).padStart(2, "0")}`;
-  const periodo = valido ? pedido : mesAnterior >= PRIMER_MES ? mesAnterior : hoy;
-  const esAnual = periodo.length === 4;
-  const anio = Number(periodo.slice(0, 4));
-
+  const p = resolverPeriodo((await searchParams).periodo);
+  const { periodo, esAnual, anio, anios, hoy, fechaHoy, enCurso, desde, hasta } = p;
   const [meses, sync] = await Promise.all([estadoDeResultados(anio), ultimaSincronizacion()]);
   const datos = esAnual ? sumar(meses) : (meses.find((m) => m.mes === periodo) ?? { ...sumar([]), mes: periodo });
-  const nombrePeriodo = esAnual ? `Año ${anio}` : `${nombreMes(periodo, true)} ${anio}`;
-  const desde = esAnual ? `${anio}-01-01` : `${periodo}-01`;
-  const hasta = esAnual ? `${anio}-12-31` : ultimoDia(periodo);
+  const nombrePeriodo = p.nombre;
   const movs = await movimientos(desde, hasta);
   const avisos = calcularAvisos(meses, esAnual ? "anual" : periodo, hoy);
   const egresos = egresosDe(datos);
   const gano = datos.ganancia >= 0;
 
   // Período en curso: todavía no terminó, así que no se dice si ganamos o perdimos.
-  const enCurso = esAnual ? anio === anioActual : periodo === hoy;
   const diaHoy = Number(fechaHoy.slice(8, 10));
   const diasDelMes = Number(ultimoDia(hoy).slice(8, 10));
   const avance = esAnual ? (Number(hoy.slice(5)) - 1 + diaHoy / diasDelMes) / 12 : diaHoy / diasDelMes;
@@ -101,6 +78,7 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
           <h2 className="mb-5 text-[22px] font-extrabold tracking-tight">Resultado {anio}</h2>
           <div className="flex-1">
             <GraficoResultado
+              anio={anio}
               destacado={esAnual ? undefined : nombreMes(periodo, true)}
               datos={meses.map((m) => ({
                 mes: nombreMes(m.mes, true),
