@@ -32,7 +32,7 @@ export type Periodo = {
   anterior: Rango | null;
 };
 
-/** Lee ?periodo= (un año "2026" o un mes "2026-11"). Por defecto, el último mes cerrado. */
+/** Lee ?periodo= (un año "2026" o un mes "2026-11"). Por defecto, el mes en curso. */
 export function resolverPeriodo(param: string | string[] | undefined): Periodo {
   const fechaHoy = new Date().toLocaleDateString("en-CA", { timeZone: ZONA });
   const hoy = fechaHoy.slice(0, 7);
@@ -41,8 +41,7 @@ export function resolverPeriodo(param: string | string[] | undefined): Periodo {
 
   const pedido = typeof param === "string" ? param : "";
   const valido = /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(pedido) && pedido.slice(0, 7) >= String(PRIMER_ANIO) && pedido.slice(0, 7) <= hoy;
-  const previo = mesAnteriorA(hoy);
-  const periodo = valido ? pedido : previo >= PRIMER_MES ? previo : hoy;
+  const periodo = valido ? pedido : hoy;
   const esAnual = periodo.length === 4;
   const anio = Number(periodo.slice(0, 4));
   const enCurso = esAnual ? anio === anioActual : periodo === hoy;

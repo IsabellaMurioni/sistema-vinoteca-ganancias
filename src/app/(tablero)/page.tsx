@@ -12,6 +12,7 @@ import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Avisos } from "@/components/avisos";
 import { GastosPorGrupo } from "@/components/gastos-por-grupo";
 import { Luces } from "@/components/luces";
+import { periodoElegido } from "@/lib/periodo-elegido";
 
 
 export default function ResumenPage({ searchParams }: PageProps<"/">) {
@@ -48,7 +49,7 @@ function sumar(meses: Mes[]): Mes {
 
 async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   await connection(); // datos siempre frescos
-  const p = resolverPeriodo((await searchParams).periodo);
+  const p = resolverPeriodo(await periodoElegido((await searchParams).periodo));
   const { periodo, esAnual, anio, anios, hoy, fechaHoy, enCurso, desde, hasta } = p;
   const [meses, sync] = await Promise.all([estadoDeResultados(anio), ultimaSincronizacion()]);
   const datos = esAnual ? sumar(meses) : (meses.find((m) => m.mes === periodo) ?? { ...sumar([]), mes: periodo });

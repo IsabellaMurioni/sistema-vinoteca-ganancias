@@ -10,6 +10,7 @@ import { cobrosPorMedio, diasConVentasPorSemana, mejoresDias, resumenVentas, ser
 import { PRIMER_MES, resolverPeriodo, ultimoDia } from "@/lib/periodo";
 import { MESES_CORTOS, nombreMes, pesos } from "@/lib/formato";
 import { Luces, LUCES } from "@/components/luces";
+import { periodoElegido } from "@/lib/periodo-elegido";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -50,7 +51,7 @@ const diaSemana = (f: string) => DIAS_CORTOS[(new Date(`${f}T12:00:00Z`).getUTCD
 
 async function Ingresos({ searchParams }: { searchParams: PageProps<"/ingresos">["searchParams"] }) {
   await connection();
-  const p = resolverPeriodo((await searchParams).periodo);
+  const p = resolverPeriodo(await periodoElegido((await searchParams).periodo));
   const hastaReal = p.enCurso ? p.fechaHoy : p.hasta;
 
   const [actual, anterior, serie, celdas, diasSemana, mejores, cobros] = await Promise.all([

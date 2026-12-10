@@ -14,6 +14,7 @@ import { ESTILO_GRUPO, GRUPOS, type Grupo } from "@/lib/grupos";
 import { PRIMER_MES, resolverPeriodo } from "@/lib/periodo";
 import { nombreMes, pesos, porcentaje } from "@/lib/formato";
 import { Luces, LUCES } from "@/components/luces";
+import { periodoElegido } from "@/lib/periodo-elegido";
 
 /** Desde qué mes Comisiones e Impuestos se anotan completos en Pangea. */
 const MES_GASTOS_COMPLETOS = "2026-11";
@@ -46,7 +47,7 @@ const suma = (movs: Movimiento[]) => movs.reduce((s, m) => s + m.importe, 0);
 
 async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["searchParams"] }) {
   await connection();
-  const p = resolverPeriodo((await searchParams).periodo);
+  const p = resolverPeriodo(await periodoElegido((await searchParams).periodo));
   const hastaReal = p.enCurso ? p.fechaHoy : p.hasta;
 
   const [movs, movsAnt, ventas, ventasAnt, meses] = await Promise.all([

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CalendarDays, ChevronDown, LoaderCircle } from "lucide-react";
+import { COOKIE_PERIODO } from "@/lib/periodo-cookie";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -35,6 +36,11 @@ export function SelectorPeriodo({
   const [anio, setAnio] = useState(Number(actual.slice(0, 4)));
   const [cargando, startTransition] = useTransition();
   const caja = useRef<HTMLDivElement>(null);
+
+  // Recordar el período que se está viendo, para que las demás pantallas abran en el mismo.
+  useEffect(() => {
+    if (parametro === "periodo" || parametro === "a") document.cookie = `${COOKIE_PERIODO}=${actual}; path=/; samesite=lax`;
+  }, [actual, parametro]);
 
   useEffect(() => {
     if (!abierto) return;

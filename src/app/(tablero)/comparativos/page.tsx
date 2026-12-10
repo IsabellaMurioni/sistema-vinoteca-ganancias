@@ -12,6 +12,7 @@ import { resumenVentas } from "@/lib/ingresos";
 import { ESTILO_GRUPO, type Grupo } from "@/lib/grupos";
 import { PRIMER_ANIO, PRIMER_MES, resolverPeriodo, type Periodo } from "@/lib/periodo";
 import { nombreMes, pesos, porcentaje } from "@/lib/formato";
+import { periodoElegido } from "@/lib/periodo-elegido";
 
 export default function ComparativosPage({ searchParams }: PageProps<"/comparativos">) {
   return (
@@ -55,7 +56,7 @@ const egresosDe = (m: Mes) => GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.si
 async function Comparativos({ searchParams }: { searchParams: PageProps<"/comparativos">["searchParams"] }) {
   await connection();
   const params = await searchParams;
-  const a = resolverPeriodo(params.a);
+  const a = resolverPeriodo(await periodoElegido(params.a));
   const valorAnterior = (p: Periodo) => (p.anterior ? (p.esAnual ? p.anterior.desde.slice(0, 4) : p.anterior.desde.slice(0, 7)) : undefined);
   const b = resolverPeriodo(typeof params.b === "string" ? params.b : valorAnterior(a));
 
