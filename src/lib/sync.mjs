@@ -29,6 +29,7 @@ function aMovimientos(filas) {
     hora: hora(f.Hora),
     comprobante: texto(f.Comprobante),
     concepto: texto(f.Concepto),
+    notas: texto(f.Notas) || null,
     importe: num(f.Importe),
   }));
 }

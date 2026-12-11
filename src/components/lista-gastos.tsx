@@ -23,6 +23,7 @@ export function ListaGastos({ movimientos, ordenInicial = "recientes" }: { movim
       r = r.filter(
         (m) =>
           m.concepto.toLowerCase().replace(/\s/g, "").includes(q) ||
+          (m.notas ?? "").toLowerCase().replace(/\s/g, "").includes(q) ||
           m.comprobante.toLowerCase().includes(q) ||
           String(Math.round(m.importe)).includes(q),
       );
@@ -42,7 +43,7 @@ export function ListaGastos({ movimientos, ordenInicial = "recientes" }: { movim
           <input
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar concepto, comprobante o importe"
+            placeholder="Buscar concepto, detalle, comprobante o importe"
             className="w-full bg-transparent text-[13px] font-semibold outline-none placeholder:text-gris"
           />
         </label>
@@ -77,7 +78,7 @@ export function ListaGastos({ movimientos, ordenInicial = "recientes" }: { movim
               <thead className="sticky top-0 z-10 bg-white">
                 <tr className="text-left text-xs font-semibold text-gris">
                   <th className="px-5 py-4 font-semibold sm:px-7">Fecha</th>
-                  <th className="py-4 font-semibold">Concepto</th>
+                  <th className="py-4 font-semibold">Concepto y detalle</th>
                   <th className="hidden py-4 font-semibold md:table-cell">Grupo</th>
                   <th className="hidden py-4 font-semibold sm:table-cell">Comprobante</th>
                   <th className="px-5 py-4 text-right font-semibold sm:px-7">Importe</th>
@@ -87,8 +88,9 @@ export function ListaGastos({ movimientos, ordenInicial = "recientes" }: { movim
                 {lista.map((m) => (
                   <tr key={m.id} className="border-t border-[#f5f6f8]">
                     <td className="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-[#4a5361] sm:px-7">{fecha(m.fecha)}</td>
-                    <td className="py-4 font-bold">
+                    <td className="py-4 pr-4 font-bold">
                       {m.concepto}
+                      {m.notas && <span className="mt-0.5 block max-w-[460px] text-[13px] font-medium leading-snug text-[#5b6472]">{m.notas}</span>}
                       <span className="block text-xs font-semibold text-gris sm:hidden">{m.comprobante}</span>
                     </td>
                     <td className="hidden py-4 md:table-cell">

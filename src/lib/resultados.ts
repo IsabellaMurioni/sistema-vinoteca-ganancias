@@ -75,6 +75,7 @@ export type Movimiento = {
   fecha: string; // YYYY-MM-DD
   comprobante: string;
   concepto: string;
+  notas: string | null; // detalle anotado en Pangea
   grupo: string; // grupo del estado de resultados, o "Sin grupo"
   importe: number;
 };
@@ -83,11 +84,11 @@ export type Movimiento = {
 export async function movimientos(desde: string, hasta: string): Promise<Movimiento[]> {
   const filas = await db()<Movimiento[]>`
     select m.origen || '-' || m.id as id, m.origen, to_char(m.fecha, 'YYYY-MM-DD') as fecha,
-           m.comprobante, m.concepto, coalesce(g.grupo, 'Sin grupo') as grupo, m.importe::float as importe
+           m.comprobante, m.concepto, nullif(trim(m.notas), '') as notas, coalesce(g.grupo, 'Sin grupo') as grupo, m.importe::float as importe
     from (
-      select id, 'compra' as origen, fecha, comprobante, concepto, importe from compras
+      select id, 'compra' as origen, fecha, comprobante, concepto, notas, importe from compras
       union all
-      select id, 'gasto' as origen, fecha, comprobante, concepto, importe from gastos
+      select id, 'gasto' as origen, fecha, comprobante, concepto, notas, importe from gastos
     ) m
     left join grupos_gastos g using (concepto)
     where m.fecha between ${desde} and ${hasta} and coalesce(g.grupo, '') <> 'No cuenta'

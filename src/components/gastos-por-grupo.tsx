@@ -181,7 +181,7 @@ function DetalleGrupo({
               <thead className="sticky top-0 z-10 bg-white">
                 <tr className="text-left text-xs font-semibold text-gris">
                   <th className="px-7 py-4 sm:px-10 font-semibold">Fecha</th>
-                  <th className="py-4 font-semibold">Concepto</th>
+                  <th className="py-4 font-semibold">Concepto y detalle</th>
                   <th className="hidden py-4 font-semibold sm:table-cell">Comprobante</th>
                   <th className="px-7 py-4 sm:px-10 text-right font-semibold">Importe</th>
                 </tr>
@@ -190,8 +190,9 @@ function DetalleGrupo({
                 {lista.map((m) => (
                   <tr key={m.id} className="border-t border-[#f5f6f8]">
                     <td className="whitespace-nowrap px-7 py-4 sm:px-10 font-semibold tabular-nums text-[#4a5361]">{fecha(m.fecha)}</td>
-                    <td className="py-4 font-bold">
+                    <td className="py-4 pr-4 font-bold">
                       {m.concepto}
+                      {m.notas && <span className="mt-0.5 block max-w-[460px] text-[13px] font-medium leading-snug text-[#5b6472]">{m.notas}</span>}
                       <span className="block text-xs font-semibold text-gris sm:hidden">{m.comprobante}</span>
                     </td>
                     <td className="hidden py-4 font-medium tabular-nums text-gris sm:table-cell">{m.comprobante}</td>

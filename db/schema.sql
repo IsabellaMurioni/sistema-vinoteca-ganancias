@@ -1,6 +1,6 @@
 -- Esquema de la base del tablero de ganancias.
 -- Los datos se copian desde Pangea (solo lectura) a partir del 2026-01-01.
--- No se guardan nombres de personas ni notas.
+-- No se guardan vendedores ni usuarios. Las notas de gastos y compras sí (isa lo pidió el 2026-12-11 para ver el detalle).
 -- Se puede correr varias veces sin romper nada (IF NOT EXISTS).
 
 create table if not exists ventas (
@@ -71,3 +71,7 @@ alter table gastos           enable row level security;
 alter table grupos_gastos    enable row level security;
 alter table caja_movimientos enable row level security;
 alter table sincronizaciones enable row level security;
+
+-- Detalle de cada gasto o compra (campo "Notas" de Pangea).
+alter table compras add column if not exists notas text;
+alter table gastos add column if not exists notas text;
