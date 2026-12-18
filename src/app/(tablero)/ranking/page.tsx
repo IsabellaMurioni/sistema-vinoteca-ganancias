@@ -128,7 +128,12 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
                     className="anim-aparecer flex min-w-0 flex-col items-center text-center"
                     style={{ animationDelay: `${puesto === 1 ? 0 : puesto * 120}ms` }}
                   >
-                    <div className="flex items-end justify-center" style={{ height: alto }}>
+                    <div className="relative flex items-end justify-center" style={{ height: alto }}>
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute left-1/2 top-1/2 -z-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.3),rgba(255,255,255,0.1)_50%,transparent)] blur-xl"
+                        style={{ width: alto * 0.95, height: alto * 1.05 }}
+                      />
                       <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={alto} oscuro />
                     </div>
                     <div className="mt-1 h-2 w-[40%] rounded-[50%] bg-black/80 blur-[6px]" />

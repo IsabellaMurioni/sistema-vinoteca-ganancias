@@ -16,7 +16,7 @@ export function Botella({ codigo, nombre, conImagen, alto, oscuro = false }: { c
       alt={nombre}
       width={Math.round(alto * 0.3)}
       height={alto}
-      className="object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.22)]"
+      className="relative object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.22)]"
       style={{ height: alto, width: "auto" }}
     />
   );
