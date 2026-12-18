@@ -7,6 +7,8 @@ import { Variacion } from "@/components/variacion";
 import { TablaRanking } from "@/components/tabla-ranking";
 import { Luces, LUCES } from "@/components/luces";
 import { ventasPorProducto, type ProductoVendido } from "@/lib/productos";
+import { codigosConImagen } from "@/lib/imagenes";
+import { Botella } from "@/components/botella";
 import { PRIMER_MES, resolverPeriodo } from "@/lib/periodo";
 import { periodoElegido } from "@/lib/periodo-elegido";
 import { pesos, porcentaje } from "@/lib/formato";
@@ -57,6 +59,8 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
   const maxGanancia = Math.max(1, ...masGanancia.map((x) => x.ganancia ?? 0));
   const puestoAnterior = new Map((anteriores ?? []).map((x, i) => [x.codigo, i + 1]));
   const lider = productos[0];
+  const fotos = new Set(codigosConImagen());
+  const podio = [productos[1], productos[0], productos[2]].filter(Boolean);
 
   const kpis: { titulo: string; valor: string; actual: number; previo: number | null; fondo: string; icono: LucideIcon; nota?: string }[] = [
     { titulo: "Unidades vendidas", valor: t.unidades.toLocaleString("es-AR"), actual: t.unidades, previo: ta?.unidades ?? null, fondo: "bg-azul", icono: Boxes, nota: `${productos.length} productos distintos` },
@@ -106,7 +110,44 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
         ))}
       </div>
 
-      <div className="mt-12 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      {/* Podio */}
+      {productos.length > 0 && (
+        <section className="mt-12">
+          <h2 className="mb-1 text-[22px] font-extrabold tracking-tight">Podio · {p.nombre}</h2>
+          <p className="mb-5 text-sm font-semibold text-gris">Los tres productos más vendidos por unidades.</p>
+          <div className="relative isolate overflow-hidden rounded-[30px] bg-[#111113] px-6 pb-8 pt-10 text-white">
+            <Luces colores={["rgba(242,215,122,0.45)", "rgba(255,255,255,0.18)", "rgba(156,200,236,0.35)"]} />
+            <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+            <div className="grid grid-cols-3 items-end gap-3 sm:gap-6">
+              {podio.map((x) => {
+                const puesto = productos.indexOf(x) + 1;
+                const medalla = puesto === 1 ? "from-[#f7e08f] to-[#c99a2e] text-[#4a3500]" : puesto === 2 ? "from-[#f1f3f6] to-[#a9b0bb] text-[#2c323b]" : "from-[#f3c8a0] to-[#b9733c] text-[#3d2208]";
+                const alto = puesto === 1 ? 250 : 200;
+                return (
+                  <div key={x.codigo} className="flex flex-col items-center text-center">
+                    <div className="relative flex items-end justify-center" style={{ height: 260 }}>
+                      <div className={`absolute bottom-2 h-10 w-[70%] rounded-[50%] blur-2xl ${puesto === 1 ? "bg-[#f2d77a]/40" : "bg-white/15"}`} />
+                      <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={alto} oscuro />
+                    </div>
+                    <span className={`-mt-3 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-b text-sm font-extrabold shadow-lg ${medalla}`}>{puesto}</span>
+                    <p className="mt-3 line-clamp-2 text-[15px] font-extrabold leading-tight sm:text-[17px]">{x.producto}</p>
+                    <p className="mt-1 text-[26px] font-extrabold leading-none tracking-tight sm:text-[30px]">
+                      {x.unidades.toLocaleString("es-AR")}
+                      <span className="ml-1 text-xs font-semibold text-white/50">unidades</span>
+                    </p>
+                    <p className="mt-2 text-xs font-semibold text-white/55">
+                      {pesos(x.ventas)}
+                      {x.margen !== null ? ` · margen ${porcentaje(x.margen)}` : ""}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="mt-12 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {/* Top 10 */}
         <section>
           <h2 className="mb-1 text-[22px] font-extrabold tracking-tight">Los 10 más vendidos</h2>
@@ -120,10 +161,9 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
                   const antes = puestoAnterior.get(x.codigo);
                   return (
                     <li key={x.codigo} className="flex items-center gap-4">
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${i === 0 ? "bg-[#f2d77a] text-[#7a5b00]" : i === 1 ? "bg-[#dfe3ea] text-[#4a5361]" : i === 2 ? "bg-[#f0c9a6] text-[#8a4f1d]" : "bg-white text-[#4a5361]"}`}
-                      >
-                        {i + 1}
+                      <span className="w-5 shrink-0 text-right text-sm font-extrabold text-gris">{i + 1}</span>
+                      <span className="flex h-14 w-9 shrink-0 items-center justify-center">
+                        <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={54} />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-3">
@@ -162,7 +202,11 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
             <Luces colores={["rgba(88,214,141,0.55)", "rgba(255,255,255,0.25)", "rgba(52,168,108,0.45)"]} />
             <ol className="space-y-5">
               {masGanancia.map((x, i) => (
-                <li key={x.codigo}>
+                <li key={x.codigo} className="flex items-center gap-4">
+                  <span className="flex h-14 w-9 shrink-0 items-center justify-center">
+                    <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={54} oscuro />
+                  </span>
+                  <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="min-w-0 truncate font-bold">
                       <span className="mr-2 text-white/40">{i + 1}</span>
@@ -176,6 +220,7 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
                   <p className="mt-1 text-xs font-semibold text-white/50">
                     Margen {x.margen === null ? "—" : porcentaje(x.margen)} · {x.unidades.toLocaleString("es-AR")} unidades
                   </p>
+                  </div>
                 </li>
               ))}
               {masGanancia.length === 0 && <p className="py-8 text-center text-sm font-semibold text-white/50">Sin datos de costo en este período.</p>}
@@ -190,7 +235,7 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
         <p className="mb-5 text-sm font-semibold text-gris">
           Ventas con el descuento de cada ticket repartido entre sus productos. Costo al precio de la última compra; las degustaciones vendidas como evento no tienen costo.
         </p>
-        <TablaRanking productos={productos} />
+        <TablaRanking productos={productos} fotos={[...fotos]} />
       </section>
     </>
   );

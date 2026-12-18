@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# imágenes originales de los vinos (se publican optimizadas en public/vinos)
+/imagenes-vinos-originales/

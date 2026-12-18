@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import Image from "next/image";
+import { Search, Wine } from "lucide-react";
 import type { ProductoVendido } from "@/lib/productos";
 
 const pesos = (n: number) => `$ ${(Math.round(n) || 0).toLocaleString("es-AR")}`;
@@ -15,7 +16,8 @@ const ORDENES = [
 ] as const;
 type Orden = (typeof ORDENES)[number]["id"];
 
-export function TablaRanking({ productos }: { productos: ProductoVendido[] }) {
+export function TablaRanking({ productos, fotos }: { productos: ProductoVendido[]; fotos: string[] }) {
+  const conFoto = useMemo(() => new Set(fotos), [fotos]);
   const [orden, setOrden] = useState<Orden>("unidades");
   const [busqueda, setBusqueda] = useState("");
 
@@ -72,8 +74,19 @@ export function TablaRanking({ productos }: { productos: ProductoVendido[] }) {
             {filas.map((p) => (
               <tr key={p.codigo} className="border-t border-[#f0f1f4]">
                 <td className="px-4 py-2.5 font-bold text-gris">{puesto.get(p.codigo)}</td>
-                <td className="px-2 py-2.5 font-bold">
-                  {p.producto} <span className="ml-1 text-xs font-semibold text-gris">{p.codigo}</span>
+                <td className="px-2 py-2 font-bold">
+                  <span className="flex items-center gap-3">
+                    <span className="flex h-10 w-7 shrink-0 items-center justify-center">
+                      {conFoto.has(p.codigo) ? (
+                        <Image src={`/vinos/${encodeURIComponent(p.codigo)}.webp`} alt="" width={12} height={40} style={{ height: 40, width: "auto" }} className="object-contain" />
+                      ) : (
+                        <Wine size={16} strokeWidth={1.6} className="text-black/20" />
+                      )}
+                    </span>
+                    <span>
+                      {p.producto} <span className="ml-1 text-xs font-semibold text-gris">{p.codigo}</span>
+                    </span>
+                  </span>
                 </td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right font-extrabold">{p.unidades.toLocaleString("es-AR")}</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">{pesos(p.ventas)}</td>
