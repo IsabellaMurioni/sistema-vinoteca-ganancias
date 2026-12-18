@@ -13,7 +13,7 @@ import { Avisos } from "@/components/avisos";
 import { GastosPorGrupo } from "@/components/gastos-por-grupo";
 import { Luces } from "@/components/luces";
 import { periodoElegido } from "@/lib/periodo-elegido";
-import { RESTAR_COMISIONES_VENDEDORES } from "@/lib/config";
+import { RESTAR_COMISIONES_VENDEDORES, RESTAR_VINOS_USADOS } from "@/lib/config";
 
 
 export default function ResumenPage({ searchParams }: PageProps<"/">) {
@@ -44,6 +44,7 @@ function sumar(meses: Mes[]): Mes {
     grupos: Object.fromEntries(GRUPOS.map((g) => [g, meses.reduce((s, m) => s + m.grupos[g], 0)])) as Mes["grupos"],
     sinGrupo: meses.reduce((s, m) => s + m.sinGrupo, 0),
     comisionesVendedores: meses.reduce((s, m) => s + m.comisionesVendedores, 0),
+    vinosUsados: meses.reduce((s, m) => s + m.vinosUsados, 0),
     ganancia: meses.reduce((s, m) => s + m.ganancia, 0),
   };
 }
@@ -248,6 +249,11 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
               ) : (
                 <FilaEstado etiqueta="Comisiones de vendedores (dato, no se resta)" tenue valores={meses.map((m) => -m.comisionesVendedores)} />
               )}
+              <FilaEstado
+                etiqueta={RESTAR_VINOS_USADOS ? "Vinos usados (al costo)" : "Vinos usados al costo (dato, no se resta)"}
+                tenue={!RESTAR_VINOS_USADOS}
+                valores={meses.map((m) => -m.vinosUsados)}
+              />
               <FilaEstado etiqueta="Ganancia neta" valores={meses.map((m) => m.ganancia)} fuerte color />
             </tbody>
           </table>

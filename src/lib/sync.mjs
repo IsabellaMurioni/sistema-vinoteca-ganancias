@@ -44,6 +44,18 @@ function aComisiones(filas) {
   }));
 }
 
+function aComprasItems(filas) {
+  return filas.map((f) => ({
+    fecha: f.Fecha,
+    comprobante: texto(f.Comprobante),
+    proveedor: texto(f.Proveedor),
+    codigo: texto(f["Código"]),
+    descripcion: texto(f["Descripción"]),
+    cantidad: num(f.Cantidad),
+    precio: num(f.PUnit),
+  }));
+}
+
 function aAjustes(filas) {
   return filas.map((f) => ({
     fecha: f.Fecha,
@@ -74,18 +86,19 @@ export async function sincronizar(desde, hasta) {
 
   try {
     // 1) Descargar todo primero (solo lectura en Pangea).
-    const [ventas, compras, gastos, caja, comisiones, ajustes] = await Promise.all([
+    const [ventas, compras, gastos, caja, comisiones, ajustes, comprasItems] = await Promise.all([
       exportarCubo("API.Ventas", desde, hasta).then(aVentas),
       exportarCubo("API.Compras", desde, hasta).then(aMovimientos),
       exportarCubo("API.Gastos", desde, hasta).then(aMovimientos),
       exportarCubo("API.CajaMovs", desde, hasta).then(aCaja),
       exportarCubo("API.Comision", desde, hasta).then(aComisiones),
       exportarCubo("API.Ajustes", desde, hasta).then(aAjustes),
+      exportarCubo("API.ComprasItem", desde, hasta).then(aComprasItems),
     ]);
 
     // 2) Reemplazar el rango en la base, todo o nada.
     await sql.begin(async (tx) => {
-      for (const [tabla, filas] of [["ventas", ventas], ["compras", compras], ["gastos", gastos], ["caja_movimientos", caja], ["comisiones_vendedores", comisiones], ["ajustes_stock", ajustes]]) {
+      for (const [tabla, filas] of [["ventas", ventas], ["compras", compras], ["gastos", gastos], ["caja_movimientos", caja], ["comisiones_vendedores", comisiones], ["ajustes_stock", ajustes], ["compras_items", comprasItems]]) {
         await tx`delete from ${tx(tabla)} where fecha between ${desde} and ${hasta}`;
         for (let i = 0; i < filas.length; i += 1000) {
           await tx`insert into ${tx(tabla)} ${tx(filas.slice(i, i + 1000))}`;
@@ -93,7 +106,7 @@ export async function sincronizar(desde, hasta) {
       }
     });
 
-    const filas = { ventas: ventas.length, compras: compras.length, gastos: gastos.length, caja: caja.length, comisiones: comisiones.length, ajustes: ajustes.length };
+    const filas = { ventas: ventas.length, compras: compras.length, gastos: gastos.length, caja: caja.length, comisiones: comisiones.length, ajustes: ajustes.length, comprasItems: comprasItems.length };
     await sql`
       update sincronizaciones set fin = now(), ok = true, filas = ${sql.json(filas)}
       where id = ${registro.id}`;

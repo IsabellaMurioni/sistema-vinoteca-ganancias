@@ -99,3 +99,17 @@ create table if not exists ajustes_stock (
 );
 create index if not exists ajustes_stock_fecha on ajustes_stock (fecha);
 alter table ajustes_stock enable row level security;
+
+-- Renglones de cada factura de compra (cubo API.ComprasItem): de acá sale el costo de cada vino.
+create table if not exists compras_items (
+  id           bigint generated always as identity primary key,
+  fecha        date          not null,
+  comprobante  text          not null,
+  proveedor    text          not null,
+  codigo       text          not null,
+  descripcion  text          not null,
+  cantidad     numeric(12,2) not null,
+  precio       numeric(14,2) not null
+);
+create index if not exists compras_items_codigo_fecha on compras_items (codigo, fecha);
+alter table compras_items enable row level security;

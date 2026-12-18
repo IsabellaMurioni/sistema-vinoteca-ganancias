@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "./db.mjs";
 
 import { GRUPOS, type Grupo } from "./grupos";
-import { RESTAR_COMISIONES_VENDEDORES } from "./config";
+import { RESTAR_COMISIONES_VENDEDORES, RESTAR_VINOS_USADOS } from "./config";
 export { GRUPOS, type Grupo };
 
 export type Mes = {
@@ -11,12 +11,14 @@ export type Mes = {
   grupos: Record<Grupo, number>;
   sinGrupo: number; // gastos con un concepto que todavía no tiene grupo asignado
   comisionesVendedores: number; // de API.Comision; se restan solo si RESTAR_COMISIONES_VENDEDORES
+  vinosUsados: number; // salidas de stock valorizadas al costo; se restan solo si RESTAR_VINOS_USADOS
   ganancia: number;
 };
 
 /** Todo lo que se resta de las ventas en un mes. */
 export const egresosDe = (m: Mes) =>
-  GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo + (RESTAR_COMISIONES_VENDEDORES ? m.comisionesVendedores : 0);
+  GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo + (RESTAR_COMISIONES_VENDEDORES ? m.comisionesVendedores : 0) +
+  (RESTAR_VINOS_USADOS ? m.vinosUsados : 0);
 
 /** Estado de resultados mes a mes de un año. */
 export async function estadoDeResultados(anio: number): Promise<Mes[]> {
@@ -46,6 +48,11 @@ export async function estadoDeResultados(anio: number): Promise<Mes[]> {
     from comisiones_vendedores where fecha between ${desde} and ${hasta}
     group by 1`;
 
+  const usados = await sql<{ mes: string; total: number }[]>`
+    select to_char(fecha, 'YYYY-MM') as mes, coalesce(sum(-cantidad * costo), 0)::float as total
+    from (${ajustesConCosto(desde, hasta)}) a where cantidad < 0
+    group by 1`;
+
   const meses = new Map<string, Mes>();
   const mesDe = (mes: string) => {
     if (!meses.has(mes)) {
@@ -55,6 +62,7 @@ export async function estadoDeResultados(anio: number): Promise<Mes[]> {
         grupos: Object.fromEntries(GRUPOS.map((g) => [g, 0])) as Record<Grupo, number>,
         sinGrupo: 0,
         comisionesVendedores: 0,
+        vinosUsados: 0,
         ganancia: 0,
       });
     }
@@ -69,6 +77,7 @@ export async function estadoDeResultados(anio: number): Promise<Mes[]> {
     else m.sinGrupo += e.total;
   }
   for (const x of comisiones) mesDe(x.mes).comisionesVendedores = x.total;
+  for (const x of usados) mesDe(x.mes).vinosUsados = x.total;
   for (const m of meses.values()) m.ganancia = m.ventas - egresosDe(m);
   return [...meses.values()].sort((a, b) => a.mes.localeCompare(b.mes));
 }
@@ -115,14 +124,55 @@ export async function comisionesVendedores(desde: string, hasta: string) {
   return { ...r, porcentaje: r.base ? r.total / r.base : 0 };
 }
 
-export type AjusteProducto = { sku: string; producto: string; salidas: number; entradas: number };
+/**
+ * Cada renglón de ajuste con el costo unitario de ese vino: el precio de su última compra hasta esa fecha.
+ * Si todavía no se había comprado en 2026, usa la primera compra posterior. Sin compras (envíos, cajas,
+ * combos), el costo queda vacío.
+ */
+function ajustesConCosto(desde: string, hasta: string) {
+  return db()`
+    select a.fecha, a.sku, a.producto, a.cantidad, coalesce(antes.precio, despues.precio)::float as costo
+    from ajustes_stock a
+    left join lateral (
+      select precio from compras_items i where i.codigo = a.sku and i.fecha <= a.fecha order by i.fecha desc, i.id desc limit 1
+    ) antes on true
+    left join lateral (
+      select precio from compras_items i where i.codigo = a.sku order by i.fecha, i.id limit 1
+    ) despues on antes.precio is null
+    where a.fecha between ${desde} and ${hasta}`;
+}
+
+export type AjusteProducto = {
+  sku: string;
+  producto: string;
+  salidas: number;
+  entradas: number;
+  costo: number | null; // costo unitario de la última salida
+  valor: number | null; // botellas descontadas × costo
+};
 
 /** Ajustes de stock de un período, por vino. Salidas = botellas que se descontaron (degustación, rotura). */
 export async function ajustesStock(desde: string, hasta: string): Promise<AjusteProducto[]> {
   return db()<AjusteProducto[]>`
     select sku, max(producto) as producto,
            coalesce(-sum(cantidad) filter (where cantidad < 0), 0)::float as salidas,
-           coalesce(sum(cantidad) filter (where cantidad > 0), 0)::float as entradas
-    from ajustes_stock where fecha between ${desde} and ${hasta}
-    group by sku order by salidas desc, entradas desc`;
+           coalesce(sum(cantidad) filter (where cantidad > 0), 0)::float as entradas,
+           (array_agg(costo order by fecha desc))[1]::float as costo,
+           (case when count(costo) > 0 then coalesce(sum(-cantidad * costo) filter (where cantidad < 0), 0) end)::float as valor
+    from (${ajustesConCosto(desde, hasta)}) a
+    group by sku order by valor desc nulls last, salidas desc, entradas desc`;
+}
+
+export type CostoVino = { codigo: string; vino: string; costo: number; fecha: string; proveedor: string; compras: number };
+
+/** Costo actual de cada vino: el precio de su última compra hasta `hasta`. */
+export async function costosVinos(hasta: string): Promise<CostoVino[]> {
+  return db()<CostoVino[]>`
+    select * from (
+    select distinct on (codigo) codigo, descripcion as vino, precio::float as costo,
+           to_char(fecha, 'YYYY-MM-DD') as fecha, proveedor,
+           count(*) over (partition by codigo)::int as compras
+    from compras_items where fecha <= ${hasta}
+    order by codigo, fecha desc, id desc
+    ) u order by lower(vino)`;
 }
