@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Boxes, Crown, Package, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { Boxes, Crown, Package, TrendingUp, type LucideIcon } from "lucide-react";
 import { Encabezado } from "@/components/encabezado";
 import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Variacion } from "@/components/variacion";
@@ -115,52 +115,32 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
         <section className="mt-12">
           <h2 className="mb-1 text-[22px] font-extrabold tracking-tight">Podio · {p.nombre}</h2>
           <p className="mb-5 text-sm font-semibold text-gris">Los tres productos más vendidos por unidades.</p>
-          <div className="relative isolate overflow-hidden rounded-[30px] bg-[#0f0f12] px-4 pt-10 text-white sm:px-10">
-            <Luces colores={["rgba(242,215,122,0.35)", "rgba(255,255,255,0.12)", "rgba(156,200,236,0.28)"]} />
-            <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-            <div className="anim-brillo pointer-events-none absolute left-1/2 top-[8%] -z-10 h-[340px] w-[340px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(242,215,122,0.28),transparent_65%)]" />
-            <div className="mx-auto grid max-w-[820px] grid-cols-3 items-end">
+          <div className="relative isolate overflow-hidden rounded-[30px] bg-[#0e0e10] px-6 pb-12 pt-14 text-white sm:px-14">
+            <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[420px] w-[620px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.09),transparent)]" />
+            <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+            <div className="relative mx-auto grid max-w-[760px] grid-cols-3 items-end gap-4 sm:gap-10">
               {podio.map((x) => {
                 const puesto = productos.indexOf(x) + 1;
-                const estilo = {
-                  1: { botella: 210, bloque: 184, demora: 450, numero: "from-[#fff3c4] via-[#f2d77a] to-[#b8862a]", tapa: "from-[#f7e7a8]/70 to-[#f2d77a]/15" },
-                  2: { botella: 170, bloque: 146, demora: 150, numero: "from-white via-[#d9dde4] to-[#8a929e]", tapa: "from-white/45 to-white/10" },
-                  3: { botella: 150, bloque: 118, demora: 300, numero: "from-[#ffe1c4] via-[#e9a877] to-[#a35f2b]", tapa: "from-[#f0c9a6]/55 to-[#f0c9a6]/10" },
-                }[puesto as 1 | 2 | 3];
+                const alto = puesto === 1 ? 250 : 200;
                 return (
-                  <div key={x.codigo} className={`flex min-w-0 flex-col items-center ${puesto === 1 ? "z-10" : ""}`}>
-                    <div className="anim-aparecer flex flex-col items-center px-1 text-center" style={{ animationDelay: `${estilo.demora + 250}ms` }}>
-                      {puesto === 1 && <Trophy size={26} strokeWidth={1.8} className="mb-2 text-[#f2d77a] drop-shadow-[0_0_12px_rgba(242,215,122,0.6)]" />}
-                      <div className="anim-flotar relative flex items-end justify-center" style={{ height: estilo.botella, animationDelay: `${puesto * 0.7}s` }}>
-                        <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={estilo.botella} oscuro />
-                      </div>
-                      <div className="mt-1 h-3 w-[46%] rounded-[50%] bg-black/70 blur-md" />
-                      <p className="mt-3 line-clamp-2 min-h-[2.5em] max-w-[200px] text-[14px] font-bold leading-tight sm:text-[16px]">{x.producto}</p>
-                      <span className="mt-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1 text-xs font-bold tabular-nums backdrop-blur">
-                        {x.unidades.toLocaleString("es-AR")} unidades
-                      </span>
+                  <div
+                    key={x.codigo}
+                    className="anim-aparecer flex min-w-0 flex-col items-center text-center"
+                    style={{ animationDelay: `${puesto === 1 ? 0 : puesto * 120}ms` }}
+                  >
+                    <div className="flex items-end justify-center" style={{ height: alto }}>
+                      <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={alto} oscuro />
                     </div>
-                    <div className="anim-subir mt-5 w-full" style={{ animationDelay: `${estilo.demora}ms` }}>
-                      <div
-                        className={`h-[14px] w-full bg-gradient-to-b ${estilo.tapa}`}
-                        style={{ clipPath: "polygon(7% 0, 93% 0, 100% 100%, 0 100%)" }}
-                      />
-                      <div
-                        className={`flex w-full flex-col items-center border-x border-white/[0.06] bg-gradient-to-b ${puesto === 1 ? "from-[#3b3a40] to-[#16161a]" : "from-[#2c2d33] to-[#141418]"} pt-3`}
-                        style={{ height: estilo.bloque }}
-                      >
-                        <span className={`bg-gradient-to-b ${estilo.numero} bg-clip-text text-[52px] font-extrabold leading-none text-transparent sm:text-[64px]`}>{puesto}</span>
-                        <span className="mt-1 hidden text-[11px] font-semibold tabular-nums text-white/45 sm:block">
-                          {pesos(x.ventas)}
-                          {x.margen !== null ? ` · ${porcentaje(x.margen)}` : ""}
-                        </span>
-                      </div>
-                    </div>
+                    <div className="mt-1 h-2 w-[40%] rounded-[50%] bg-black/80 blur-[6px]" />
+                    <p className={`mt-7 text-[11px] font-semibold tracking-[0.32em] ${puesto === 1 ? "text-[#d8bb76]" : "text-white/35"}`}>
+                      {String(puesto).padStart(2, "0")}
+                    </p>
+                    <p className="mt-2 line-clamp-2 max-w-[210px] text-[15px] font-semibold leading-snug sm:text-[17px]">{x.producto}</p>
+                    <p className="mt-1.5 text-[13px] font-medium tabular-nums text-white/45">{x.unidades.toLocaleString("es-AR")} unidades</p>
                   </div>
                 );
               })}
             </div>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#0f0f12] to-transparent" />
           </div>
         </section>
       )}
