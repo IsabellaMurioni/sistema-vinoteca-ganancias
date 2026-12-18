@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
-import { AlertTriangle, ChevronRight, Layers, Percent, ReceiptText, Trophy, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BadgePercent, ChevronRight, Layers, Wine, Percent, ReceiptText, Trophy, type LucideIcon } from "lucide-react";
 import { Encabezado } from "@/components/encabezado";
 import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Variacion } from "@/components/variacion";
@@ -8,7 +8,9 @@ import { GastosPorGrupo } from "@/components/gastos-por-grupo";
 import { GraficoApilado } from "@/components/grafico-apilado";
 import { ListaGastos } from "@/components/lista-gastos";
 import { DetalleGastos } from "@/components/detalle-gastos";
-import { estadoDeResultados, movimientos, type Movimiento } from "@/lib/resultados";
+import { ajustesStock, comisionesVendedores, estadoDeResultados, movimientos, type Movimiento } from "@/lib/resultados";
+import { RESTAR_COMISIONES_VENDEDORES } from "@/lib/config";
+import { GraficoBarras } from "@/components/grafico-barras";
 import { resumenVentas } from "@/lib/ingresos";
 import { ESTILO_GRUPO, GRUPOS, type Grupo } from "@/lib/grupos";
 import { PRIMER_MES, resolverPeriodo } from "@/lib/periodo";
@@ -50,13 +52,19 @@ async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["se
   const p = resolverPeriodo(await periodoElegido((await searchParams).periodo));
   const hastaReal = p.enCurso ? p.fechaHoy : p.hasta;
 
-  const [movs, movsAnt, ventas, ventasAnt, meses] = await Promise.all([
+  const [movs, movsAnt, ventas, ventasAnt, meses, comis, comisAnt, ajustes] = await Promise.all([
     movimientos(p.desde, hastaReal),
     p.anterior ? movimientos(p.anterior.desde, p.anterior.hasta) : null,
     resumenVentas(p.desde, hastaReal),
     p.anterior ? resumenVentas(p.anterior.desde, p.anterior.hasta) : null,
     estadoDeResultados(p.anio),
+    comisionesVendedores(p.desde, hastaReal),
+    p.anterior ? comisionesVendedores(p.anterior.desde, p.anterior.hasta) : null,
+    ajustesStock(p.desde, hastaReal),
   ]);
+  const salidas = ajustes.reduce((s, a) => s + a.salidas, 0);
+  const entradas = ajustes.reduce((s, a) => s + a.entradas, 0);
+  const maxSalidas = Math.max(1, ...ajustes.map((a) => a.salidas));
 
   const total = suma(movs);
   const totalAnt = movsAnt ? suma(movsAnt) : null;
@@ -260,6 +268,113 @@ async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["se
                 {s.nombre}
               </span>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Comisiones de vendedores */}
+      <section className="mt-12">
+        <h2 className="mb-1 flex flex-wrap items-center gap-3 text-[22px] font-extrabold tracking-tight">
+          Comisiones de vendedores
+          {!RESTAR_COMISIONES_VENDEDORES && (
+            <span className="rounded-full bg-amarillo px-3 py-1 text-xs font-bold text-[#8a6a10]">todavía no se restan de la ganancia</span>
+          )}
+        </h2>
+        <p className="mb-5 text-sm font-semibold text-gris">
+          Liquidación de Pangea: lo que se paga a cada vendedor sobre sus ventas. Aparte de las comisiones bancarias y de tarjeta del grupo Comisiones.
+        </p>
+        <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]">
+          <div className="relative isolate flex flex-col overflow-hidden rounded-[24px] bg-celeste p-6">
+            <Luces colores={LUCES["bg-celeste"]} />
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm font-semibold text-[#4a5361]">Comisiones · {p.nombre}</p>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
+                <BadgePercent size={19} strokeWidth={1.9} />
+              </span>
+            </div>
+            <p className="mt-2 text-[30px] font-extrabold leading-tight tracking-tight">{pesos(comis.total)}</p>
+            <div className="mt-1">
+              <Variacion actual={comis.total} anterior={comisAnt?.total ?? null} contra={contra} alReves />
+            </div>
+            <dl className="mt-auto grid grid-cols-3 gap-3 pt-6 text-sm">
+              <div>
+                <dt className="text-xs font-semibold text-[#4a5361]">Sobre ventas de</dt>
+                <dd className="mt-0.5 font-bold">{pesos(comis.base)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-[#4a5361]">Promedio</dt>
+                <dd className="mt-0.5 font-bold">{porcentaje(comis.porcentaje)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-[#4a5361]">Ventas con comisión</dt>
+                <dd className="mt-0.5 font-bold">{comis.cantidad.toLocaleString("es-AR")}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="rounded-[24px] bg-pill p-5 sm:p-6">
+            <p className="mb-3 text-sm font-bold">Mes a mes {p.anio}</p>
+            <GraficoBarras
+              datos={meses.map((m) => ({ etiqueta: nombreMes(m.mes), valor: m.comisionesVendedores, detalle: nombreMes(m.mes, true) }))}
+              alto={220}
+              color="#bfdcf7"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Ajustes de stock */}
+      <section className="mt-12">
+        <h2 className="mb-1 text-[22px] font-extrabold tracking-tight">Vinos usados y ajustes de stock · {p.nombre}</h2>
+        <p className="mb-5 text-sm font-semibold text-gris">
+          Botellas que se descontaron del stock (degustaciones, roturas) y las que se sumaron por corrección. El valor en pesos se agrega cuando Pangea mande el costo de cada vino.
+        </p>
+        <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]">
+          <div className="relative isolate flex flex-col overflow-hidden rounded-[24px] bg-lavanda p-6">
+            <Luces colores={LUCES["bg-lavanda"]} />
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm font-semibold text-[#4a5361]">Botellas descontadas</p>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
+                <Wine size={19} strokeWidth={1.9} />
+              </span>
+            </div>
+            <p className="mt-2 text-[30px] font-extrabold leading-tight tracking-tight">{salidas.toLocaleString("es-AR")}</p>
+            <p className="text-sm font-semibold text-[#4a5361]">{ajustes.filter((a) => a.salidas).length} vinos distintos</p>
+            <dl className="mt-auto grid grid-cols-2 gap-3 pt-6 text-sm">
+              <div>
+                <dt className="text-xs font-semibold text-[#4a5361]">Sumadas por corrección</dt>
+                <dd className="mt-0.5 font-bold">{entradas.toLocaleString("es-AR")}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-[#4a5361]">Valor al costo</dt>
+                <dd className="mt-0.5 font-bold text-[#6b5fa0]">pendiente</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="barra-moderna max-h-[420px] overflow-y-auto rounded-[24px] bg-pill p-5 sm:p-6">
+            {ajustes.length === 0 ? (
+              <p className="py-10 text-center text-sm font-semibold text-gris">No hubo ajustes de stock en este período.</p>
+            ) : (
+              <ul className="space-y-4">
+                {ajustes.map((a) => (
+                  <li key={a.sku}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="min-w-0 truncate font-bold">
+                        {a.producto} <span className="ml-1 text-xs font-semibold text-gris">{a.sku}</span>
+                      </p>
+                      <p className="whitespace-nowrap text-sm font-bold tabular-nums">
+                        {a.salidas ? `−${a.salidas.toLocaleString("es-AR")}` : ""}
+                        {a.salidas && a.entradas ? " · " : ""}
+                        {a.entradas ? <span className="text-gana">+{a.entradas.toLocaleString("es-AR")}</span> : null}
+                        <span className="ml-1 text-xs font-semibold text-gris">bot.</span>
+                      </p>
+                    </div>
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white">
+                      <div className="h-full rounded-full bg-[#a993e6]" style={{ width: `${(a.salidas / maxSalidas) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </section>

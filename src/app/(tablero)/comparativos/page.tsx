@@ -7,12 +7,13 @@ import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Variacion } from "@/components/variacion";
 import { GraficoMargen } from "@/components/grafico-margen";
 import { Luces } from "@/components/luces";
-import { estadoDeResultados, movimientos, GRUPOS, type Mes, type Movimiento } from "@/lib/resultados";
+import { estadoDeResultados, movimientos, GRUPOS, type Mes, type Movimiento, egresosDe, comisionesVendedores } from "@/lib/resultados";
 import { resumenVentas } from "@/lib/ingresos";
 import { ESTILO_GRUPO, type Grupo } from "@/lib/grupos";
 import { PRIMER_ANIO, PRIMER_MES, resolverPeriodo, type Periodo } from "@/lib/periodo";
 import { nombreMes, pesos, porcentaje } from "@/lib/formato";
 import { periodoElegido } from "@/lib/periodo-elegido";
+import { RESTAR_COMISIONES_VENDEDORES } from "@/lib/config";
 
 export default function ComparativosPage({ searchParams }: PageProps<"/comparativos">) {
   return (
@@ -43,15 +44,14 @@ type Datos = {
 };
 
 async function datosDe(desde: string, hasta: string): Promise<Datos> {
-  const [v, movs] = await Promise.all([resumenVentas(desde, hasta), movimientos(desde, hasta)]);
+  const [v, movs, com] = await Promise.all([resumenVentas(desde, hasta), movimientos(desde, hasta), comisionesVendedores(desde, hasta)]);
   const grupos = Object.fromEntries(GRUPOS.map((g) => [g, 0])) as Record<Grupo, number>;
   for (const m of movs as Movimiento[]) if (m.grupo in grupos) grupos[m.grupo as Grupo] += m.importe;
-  const egresos = movs.reduce((s, m) => s + m.importe, 0);
+  const egresos = movs.reduce((s, m) => s + m.importe, 0) + (RESTAR_COMISIONES_VENDEDORES ? com.total : 0);
   const ganancia = v.total - egresos;
   return { ventas: v.total, cantidad: v.cantidad, dias: v.dias, egresos, grupos, ganancia, margen: v.total ? ganancia / v.total : 0 };
 }
 
-const egresosDe = (m: Mes) => GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo;
 
 async function Comparativos({ searchParams }: { searchParams: PageProps<"/comparativos">["searchParams"] }) {
   await connection();

@@ -4,7 +4,7 @@
 // No agregar acá ningún otro método, endpoint ni comando.
 
 const URL_EXPORTACION = "https://vinotecaflorio.pangea.ar/adlw/reporte_export_v1";
-const CUBOS_PERMITIDOS = new Set(["API.Ventas", "API.Compras", "API.Gastos", "API.CajaMovs"]);
+const CUBOS_PERMITIDOS = new Set(["API.Ventas", "API.Compras", "API.Gastos", "API.CajaMovs", "API.ComprasItem", "API.Comision", "API.Ajustes"]);
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 /**

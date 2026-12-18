@@ -75,3 +75,27 @@ alter table sincronizaciones enable row level security;
 -- Detalle de cada gasto o compra (campo "Notas" de Pangea).
 alter table compras add column if not exists notas text;
 alter table gastos add column if not exists notas text;
+
+-- Comisiones de vendedores (cubo API.Comision). No se guarda el nombre del vendedor.
+create table if not exists comisiones_vendedores (
+  id           bigint generated always as identity primary key,
+  fecha        date          not null,
+  comprobante  text          not null,
+  base         numeric(14,2) not null,
+  porcentaje   numeric(6,2)  not null,
+  comision     numeric(14,2) not null
+);
+create index if not exists comisiones_vendedores_fecha on comisiones_vendedores (fecha);
+alter table comisiones_vendedores enable row level security;
+
+-- Ajustes de stock (cubo API.Ajustes): salidas en negativo (degustaciones, roturas), entradas en positivo.
+create table if not exists ajustes_stock (
+  id           bigint generated always as identity primary key,
+  fecha        date          not null,
+  comprobante  text          not null,
+  sku          text          not null,
+  producto     text          not null,
+  cantidad     numeric(12,2) not null
+);
+create index if not exists ajustes_stock_fecha on ajustes_stock (fecha);
+alter table ajustes_stock enable row level security;

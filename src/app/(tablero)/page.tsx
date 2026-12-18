@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { estadoDeResultados, movimientos, ultimaSincronizacion, GRUPOS, type Mes } from "@/lib/resultados";
+import { estadoDeResultados, movimientos, ultimaSincronizacion, GRUPOS, type Mes, egresosDe } from "@/lib/resultados";
 import { ESTILO_GRUPO } from "@/lib/grupos";
 import { calcularAvisos } from "@/lib/avisos";
 import { PRIMER_MES, ZONA, resolverPeriodo, ultimoDia } from "@/lib/periodo";
@@ -13,6 +13,7 @@ import { Avisos } from "@/components/avisos";
 import { GastosPorGrupo } from "@/components/gastos-por-grupo";
 import { Luces } from "@/components/luces";
 import { periodoElegido } from "@/lib/periodo-elegido";
+import { RESTAR_COMISIONES_VENDEDORES } from "@/lib/config";
 
 
 export default function ResumenPage({ searchParams }: PageProps<"/">) {
@@ -35,7 +36,6 @@ function Cargando() {
   );
 }
 
-const egresosDe = (m: Mes) => GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo;
 
 function sumar(meses: Mes[]): Mes {
   return {
@@ -43,6 +43,7 @@ function sumar(meses: Mes[]): Mes {
     ventas: meses.reduce((s, m) => s + m.ventas, 0),
     grupos: Object.fromEntries(GRUPOS.map((g) => [g, meses.reduce((s, m) => s + m.grupos[g], 0)])) as Mes["grupos"],
     sinGrupo: meses.reduce((s, m) => s + m.sinGrupo, 0),
+    comisionesVendedores: meses.reduce((s, m) => s + m.comisionesVendedores, 0),
     ganancia: meses.reduce((s, m) => s + m.ganancia, 0),
   };
 }
@@ -242,6 +243,11 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
                 <FilaEstado key={g} etiqueta={g} punto={ESTILO_GRUPO[g].fondo} valores={meses.map((m) => -m.grupos[g])} />
               ))}
               {meses.some((m) => m.sinGrupo) && <FilaEstado etiqueta="Sin grupo" valores={meses.map((m) => -m.sinGrupo)} />}
+              {RESTAR_COMISIONES_VENDEDORES ? (
+                <FilaEstado etiqueta="Comisiones de vendedores" valores={meses.map((m) => -m.comisionesVendedores)} />
+              ) : (
+                <FilaEstado etiqueta="Comisiones de vendedores (dato, no se resta)" tenue valores={meses.map((m) => -m.comisionesVendedores)} />
+              )}
               <FilaEstado etiqueta="Ganancia neta" valores={meses.map((m) => m.ganancia)} fuerte color />
             </tbody>
           </table>
@@ -259,11 +265,11 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
 }
 
 function FilaEstado({
-  etiqueta, valores, fuerte, color, punto,
-}: { etiqueta: string; valores: number[]; fuerte?: boolean; color?: boolean; punto?: string }) {
+  etiqueta, valores, fuerte, color, punto, tenue,
+}: { etiqueta: string; valores: number[]; fuerte?: boolean; color?: boolean; punto?: string; tenue?: boolean }) {
   const todos = [...valores, valores.reduce((s, v) => s + v, 0)];
   return (
-    <tr>
+    <tr className={tenue ? "italic opacity-55" : ""}>
       <td className={`sticky left-0 whitespace-nowrap border-t border-[#f0f1f4] bg-white px-4 py-3 ${fuerte ? "font-extrabold" : "font-semibold text-[#4a5361]"}`}>
         <span className="flex items-center gap-2">
           {punto && <span className={`h-3 w-3 rounded-full ${punto}`} />}
