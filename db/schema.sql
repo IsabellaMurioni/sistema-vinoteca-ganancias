@@ -113,3 +113,18 @@ create table if not exists compras_items (
 );
 create index if not exists compras_items_codigo_fecha on compras_items (codigo, fecha);
 alter table compras_items enable row level security;
+
+-- Renglones de cada venta (cubo API.VentasItem): qué productos se vendieron en cada comprobante.
+-- El precio es el de lista; el descuento de la venta se prorratea al calcular (ver ventasPorProducto).
+create table if not exists ventas_items (
+  id           bigint generated always as identity primary key,
+  fecha        date          not null,
+  comprobante  text          not null,
+  codigo       text          not null,
+  descripcion  text          not null,
+  cantidad     numeric(12,2) not null,
+  precio       numeric(14,2) not null
+);
+create index if not exists ventas_items_fecha on ventas_items (fecha);
+create index if not exists ventas_items_comprobante on ventas_items (comprobante);
+alter table ventas_items enable row level security;

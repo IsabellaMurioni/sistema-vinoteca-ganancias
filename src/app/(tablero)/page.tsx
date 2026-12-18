@@ -45,6 +45,7 @@ function sumar(meses: Mes[]): Mes {
     sinGrupo: meses.reduce((s, m) => s + m.sinGrupo, 0),
     comisionesVendedores: meses.reduce((s, m) => s + m.comisionesVendedores, 0),
     vinosUsados: meses.reduce((s, m) => s + m.vinosUsados, 0),
+    costoVendido: meses.reduce((s, m) => s + m.costoVendido, 0),
     ganancia: meses.reduce((s, m) => s + m.ganancia, 0),
   };
 }
@@ -250,8 +251,8 @@ async function Resumen({ searchParams }: { searchParams: PageProps<"/">["searchP
                 <FilaEstado etiqueta="Comisiones de vendedores (dato, no se resta)" tenue valores={meses.map((m) => -m.comisionesVendedores)} />
               )}
               <FilaEstado
-                etiqueta={RESTAR_VINOS_USADOS ? "Vinos usados (al costo)" : "Vinos usados al costo (dato, no se resta)"}
-                tenue={!RESTAR_VINOS_USADOS}
+                etiqueta={RESTAR_VINOS_USADOS ? "Vinos usados al costo (ya dentro de Mercadería)" : "Vinos usados al costo (dato, no se resta)"}
+                tenue
                 valores={meses.map((m) => -m.vinosUsados)}
               />
               <FilaEstado etiqueta="Ganancia neta" valores={meses.map((m) => m.ganancia)} fuerte color />

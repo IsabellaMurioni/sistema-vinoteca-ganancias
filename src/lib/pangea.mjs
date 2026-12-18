@@ -4,7 +4,7 @@
 // No agregar acá ningún otro método, endpoint ni comando.
 
 const URL_EXPORTACION = "https://vinotecaflorio.pangea.ar/adlw/reporte_export_v1";
-const CUBOS_PERMITIDOS = new Set(["API.Ventas", "API.Compras", "API.Gastos", "API.CajaMovs", "API.ComprasItem", "API.Comision", "API.Ajustes"]);
+const CUBOS_PERMITIDOS = new Set(["API.Ventas", "API.Compras", "API.Gastos", "API.CajaMovs", "API.ComprasItem", "API.Comision", "API.Ajustes", "API.VentasItem"]);
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -33,7 +33,10 @@ export async function exportarCubo(cubo, desde, hasta) {
     headers: { Authorization: `Bearer api1:${token}` },
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Pangea respondió ${res.status} para ${cubo}`);
+  if (!res.ok) {
+    const detalle = (await res.text().catch(() => "")).replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+    throw new Error(`Pangea respondió ${res.status} para ${cubo}${detalle ? `: ${detalle}` : ""}`);
+  }
 
   const datos = await res.json();
   if (!Array.isArray(datos?.columns) || !Array.isArray(datos?.rows)) {

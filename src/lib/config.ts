@@ -6,9 +6,16 @@
 export const RESTAR_COMISIONES_VENDEDORES = false;
 
 /**
- * ¿Se restan de la ganancia los vinos usados (salidas de API.Ajustes valorizadas al costo)?
- * Hoy "Mercadería" son las compras del mes: esos vinos ya se restaron cuando se compraron, así que
- * restarlos otra vez los contaría dos veces. Conviene activarlo cuando Mercadería pase a ser el costo
- * de lo vendido (con el cubo de ventas por renglón). Mientras esté en `false` se muestran como dato.
+ * Mercadería = costo de lo vendido (cubo API.VentasItem): cada unidad vendida al precio de su última compra.
+ * Reemplaza a las compras de MATERIA PRIMA, que pasan a ser stock. En `false` vuelve a restar las compras del mes.
  */
-export const RESTAR_VINOS_USADOS = false;
+export const MERCADERIA_COSTO_DE_LO_VENDIDO = true;
+
+/** Conceptos de compras que son mercadería para reventa (se reemplazan por el costo de lo vendido). */
+export const CONCEPTOS_REVENTA = ["MATERIA PRIMA"];
+
+/**
+ * ¿Se restan los vinos usados (salidas de API.Ajustes valorizadas al costo) dentro de Mercadería?
+ * Solo tiene sentido con el costo de lo vendido: si Mercadería son las compras, ya estarían restados.
+ */
+export const RESTAR_VINOS_USADOS = MERCADERIA_COSTO_DE_LO_VENDIDO;

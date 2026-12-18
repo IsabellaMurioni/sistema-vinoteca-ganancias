@@ -329,7 +329,9 @@ async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["se
       <section className="mt-12">
         <h2 className="mb-1 flex flex-wrap items-center gap-3 text-[22px] font-extrabold tracking-tight">
           Vinos usados y ajustes de stock · {p.nombre}
-          {!RESTAR_VINOS_USADOS && (
+          {RESTAR_VINOS_USADOS ? (
+            <span className="rounded-full bg-lavanda px-3 py-1 text-xs font-bold text-[#6b5fa0]">se restan dentro de Mercadería</span>
+          ) : (
             <span className="rounded-full bg-amarillo px-3 py-1 text-xs font-bold text-[#8a6a10]">todavía no se restan de la ganancia</span>
           )}
         </h2>

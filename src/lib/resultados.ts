@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "./db.mjs";
 
 import { GRUPOS, type Grupo } from "./grupos";
-import { RESTAR_COMISIONES_VENDEDORES, RESTAR_VINOS_USADOS } from "./config";
+import { CONCEPTOS_REVENTA, MERCADERIA_COSTO_DE_LO_VENDIDO, RESTAR_COMISIONES_VENDEDORES, RESTAR_VINOS_USADOS } from "./config";
 export { GRUPOS, type Grupo };
 
 export type Mes = {
@@ -11,14 +11,14 @@ export type Mes = {
   grupos: Record<Grupo, number>;
   sinGrupo: number; // gastos con un concepto que todavía no tiene grupo asignado
   comisionesVendedores: number; // de API.Comision; se restan solo si RESTAR_COMISIONES_VENDEDORES
-  vinosUsados: number; // salidas de stock valorizadas al costo; se restan solo si RESTAR_VINOS_USADOS
+  vinosUsados: number; // salidas de stock valorizadas al costo; si RESTAR_VINOS_USADOS ya están dentro de Mercadería
+  costoVendido: number; // costo de lo vendido (dato; si MERCADERIA_COSTO_DE_LO_VENDIDO ya está dentro de Mercadería)
   ganancia: number;
 };
 
 /** Todo lo que se resta de las ventas en un mes. */
 export const egresosDe = (m: Mes) =>
-  GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo + (RESTAR_COMISIONES_VENDEDORES ? m.comisionesVendedores : 0) +
-  (RESTAR_VINOS_USADOS ? m.vinosUsados : 0);
+  GRUPOS.reduce((s, g) => s + m.grupos[g], 0) + m.sinGrupo + (RESTAR_COMISIONES_VENDEDORES ? m.comisionesVendedores : 0);
 
 /** Estado de resultados mes a mes de un año. */
 export async function estadoDeResultados(anio: number): Promise<Mes[]> {
@@ -31,17 +31,15 @@ export async function estadoDeResultados(anio: number): Promise<Mes[]> {
     from ventas where fecha between ${desde} and ${hasta}
     group by 1`;
 
-  // Compras y gastos juntos, clasificados por el grupo de su concepto.
+  // Compras, gastos y renglones calculados (costo de lo vendido, vinos usados), por grupo.
   const egresos = await sql<{ mes: string; grupo: string | null; total: number }[]>`
-    select to_char(m.fecha, 'YYYY-MM') as mes, g.grupo, sum(m.importe)::float as total
-    from (
-      select fecha, concepto, importe from compras
-      union all
-      select fecha, concepto, importe from gastos
-    ) m
-    left join grupos_gastos g using (concepto)
-    where m.fecha between ${desde} and ${hasta}
+    select to_char(fecha, 'YYYY-MM') as mes, grupo, sum(importe)::float as total
+    from (${fuenteEgresos(desde, hasta)}) m
     group by 1, 2`;
+
+  const vendido = await sql<{ mes: string; total: number }[]>`
+    select to_char(fecha, 'YYYY-MM') as mes, coalesce(sum(cantidad * costo), 0)::float as total
+    from (${ventasItemsConCosto(desde, hasta)}) v group by 1`;
 
   const comisiones = await sql<{ mes: string; total: number }[]>`
     select to_char(fecha, 'YYYY-MM') as mes, sum(comision)::float as total
@@ -63,6 +61,7 @@ export async function estadoDeResultados(anio: number): Promise<Mes[]> {
         sinGrupo: 0,
         comisionesVendedores: 0,
         vinosUsados: 0,
+        costoVendido: 0,
         ganancia: 0,
       });
     }
@@ -72,12 +71,12 @@ export async function estadoDeResultados(anio: number): Promise<Mes[]> {
   for (const v of ventas) mesDe(v.mes).ventas = v.total;
   for (const e of egresos) {
     const m = mesDe(e.mes);
-    if (e.grupo === "No cuenta") continue;
     if (e.grupo && (GRUPOS as readonly string[]).includes(e.grupo)) m.grupos[e.grupo as Grupo] += e.total;
     else m.sinGrupo += e.total;
   }
   for (const x of comisiones) mesDe(x.mes).comisionesVendedores = x.total;
   for (const x of usados) mesDe(x.mes).vinosUsados = x.total;
+  for (const x of vendido) mesDe(x.mes).costoVendido = x.total;
   for (const m of meses.values()) m.ganancia = m.ventas - egresosDe(m);
   return [...meses.values()].sort((a, b) => a.mes.localeCompare(b.mes));
 }
@@ -91,7 +90,7 @@ export async function ultimaSincronizacion(): Promise<Date | null> {
 
 export type Movimiento = {
   id: string;
-  origen: "compra" | "gasto";
+  origen: "compra" | "gasto" | "calculado";
   fecha: string; // YYYY-MM-DD
   comprobante: string;
   concepto: string;
@@ -102,18 +101,74 @@ export type Movimiento = {
 
 /** Todas las compras y gastos de un rango, con su grupo. */
 export async function movimientos(desde: string, hasta: string): Promise<Movimiento[]> {
-  const filas = await db()<Movimiento[]>`
-    select m.origen || '-' || m.id as id, m.origen, to_char(m.fecha, 'YYYY-MM-DD') as fecha,
-           m.comprobante, m.concepto, nullif(trim(m.notas), '') as notas, coalesce(g.grupo, 'Sin grupo') as grupo, m.importe::float as importe
-    from (
-      select id, 'compra' as origen, fecha, comprobante, concepto, notas, importe from compras
+  return db()<Movimiento[]>`
+    select id, origen, to_char(fecha, 'YYYY-MM-DD') as fecha, comprobante, concepto, notas, grupo, importe
+    from (${fuenteEgresos(desde, hasta)}) m
+    order by fecha desc, importe desc`;
+}
+
+/**
+ * Todos los egresos del estado de resultados: gastos, compras (sin la mercadería para reventa si se usa
+ * el costo de lo vendido) y renglones calculados por mes: costo de lo vendido y vinos usados.
+ * Ya sin los conceptos del grupo "No cuenta".
+ */
+function fuenteEgresos(desde: string, hasta: string) {
+  const sql = db();
+  return sql`
+    select * from (
+      select 'compra-' || c.id as id, 'compra' as origen, c.fecha, c.comprobante, c.concepto,
+             nullif(trim(c.notas), '') as notas, coalesce(g.grupo, 'Sin grupo') as grupo, c.importe::float as importe
+      from compras c left join grupos_gastos g using (concepto)
+      where c.fecha between ${desde} and ${hasta}
+        ${MERCADERIA_COSTO_DE_LO_VENDIDO ? sql`and c.concepto not in ${sql(CONCEPTOS_REVENTA)}` : sql``}
       union all
-      select id, 'gasto' as origen, fecha, comprobante, concepto, notas, importe from gastos
-    ) m
-    left join grupos_gastos g using (concepto)
-    where m.fecha between ${desde} and ${hasta} and coalesce(g.grupo, '') <> 'No cuenta'
-    order by m.fecha desc, m.importe desc`;
-  return filas.map((f) => ({ ...f }));
+      select 'gasto-' || x.id, 'gasto', x.fecha, x.comprobante, x.concepto,
+             nullif(trim(x.notas), ''), coalesce(g.grupo, 'Sin grupo'), x.importe::float
+      from gastos x left join grupos_gastos g using (concepto)
+      where x.fecha between ${desde} and ${hasta}
+      ${MERCADERIA_COSTO_DE_LO_VENDIDO
+        ? sql`union all
+      select 'cmv-' || to_char(fecha, 'YYYY-MM'), 'calculado', max(fecha), 'Calculado', 'Costo de la mercadería vendida',
+             trim(to_char(sum(cantidad), '999G999G990')) || ' unidades vendidas, cada una al precio de su última compra',
+             'Mercadería', coalesce(sum(cantidad * costo), 0)::float
+      from (${ventasItemsConCosto(desde, hasta)}) v group by to_char(fecha, 'YYYY-MM')`
+        : sql``}
+      ${RESTAR_VINOS_USADOS
+        ? sql`union all
+      select 'usados-' || to_char(fecha, 'YYYY-MM'), 'calculado', max(fecha), 'Calculado', 'Vinos usados (degustaciones y roturas)',
+             trim(to_char(sum(-cantidad), '999G999G990')) || ' botellas descontadas del stock, al precio de su última compra',
+             'Mercadería', sum(-cantidad * costo)::float
+      from (${ajustesConCosto(desde, hasta)}) a where cantidad < 0 and costo is not null group by to_char(fecha, 'YYYY-MM')`
+        : sql``}
+    ) e
+    where grupo <> 'No cuenta'`;
+}
+
+/**
+ * Cada renglón vendido con su importe neto (el descuento de la venta prorrateado entre sus renglones,
+ * así el total cierra con lo cobrado) y el costo unitario de su última compra hasta esa fecha.
+ */
+export function ventasItemsConCosto(desde: string, hasta: string) {
+  return db()`
+    select i.fecha, i.comprobante, i.codigo, i.descripcion, i.cantidad::float as cantidad,
+           (i.cantidad * i.precio * coalesce(v.importe / nullif(t.lista, 0), 1))::float as neto,
+           coalesce(antes.precio, despues.precio)::float as costo
+    from ventas_items i
+    join (
+      select comprobante, sum(cantidad * precio) as lista from ventas_items
+      where fecha between ${desde} and ${hasta} group by 1
+    ) t using (comprobante)
+    left join (
+      select comprobante, sum(importe) as importe from ventas
+      where fecha between ${desde} and ${hasta} group by 1
+    ) v using (comprobante)
+    left join lateral (
+      select precio from compras_items c where c.codigo = i.codigo and c.fecha <= i.fecha order by c.fecha desc, c.id desc limit 1
+    ) antes on true
+    left join lateral (
+      select precio from compras_items c where c.codigo = i.codigo order by c.fecha, c.id limit 1
+    ) despues on antes.precio is null
+    where i.fecha between ${desde} and ${hasta}`;
 }
 
 /** Comisiones de vendedores de un período (sin nombres). */

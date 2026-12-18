@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, LayoutGrid, LogOut, Package, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, LayoutGrid, LogOut, Package, Trophy, Wallet, type LucideIcon } from "lucide-react";
 import { Logo } from "./logo";
 import { cerrarSesion } from "@/app/acciones";
 
@@ -11,6 +11,7 @@ const SECCIONES: { href: string; nombre: string; icono: LucideIcon }[] = [
   { href: "/ingresos", nombre: "Ingresos", icono: Wallet },
   { href: "/gastos", nombre: "Gastos", icono: Package },
   { href: "/comparativos", nombre: "Comparativos", icono: BarChart3 },
+  { href: "/ranking", nombre: "Ranking", icono: Trophy },
 ];
 
 export function BarraLateral() {
