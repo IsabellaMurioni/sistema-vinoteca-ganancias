@@ -76,9 +76,9 @@ export function TablaRanking({ productos, fotos }: { productos: ProductoVendido[
                 <td className="px-4 py-2.5 font-bold text-gris">{puesto.get(p.codigo)}</td>
                 <td className="px-2 py-2 font-bold">
                   <span className="flex items-center gap-3">
-                    <span className="flex h-10 w-7 shrink-0 items-center justify-center">
+                    <span className="flex h-11 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-pill">
                       {conFoto.has(p.codigo) ? (
-                        <Image src={`/vinos/${encodeURIComponent(p.codigo)}.webp`} alt="" width={12} height={40} style={{ height: 40, width: "auto" }} className="object-contain" />
+                        <Image src={`/vinos/${encodeURIComponent(p.codigo)}.webp`} alt="" width={11} height={36} style={{ height: 36, width: "auto" }} className="object-contain" />
                       ) : (
                         <Wine size={16} strokeWidth={1.6} className="text-black/20" />
                       )}

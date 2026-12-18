@@ -101,3 +101,33 @@ input::-ms-clear {
 @media (prefers-reduced-motion: reduce) {
   .luz { animation: none !important; }
 }
+
+/* Ranking: podio y barras animadas */
+@keyframes subir {
+  from { transform: translateY(40%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes aparecer {
+  from { transform: translateY(18px) scale(0.96); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes flotar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes crecer {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes brillo {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.08); }
+}
+.anim-subir { animation: subir 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-aparecer { animation: aparecer 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-flotar { animation: flotar 5.5s ease-in-out infinite; }
+.anim-crecer { animation: crecer 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: left; }
+.anim-brillo { animation: brillo 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-subir, .anim-aparecer, .anim-flotar, .anim-crecer, .anim-brillo { animation: none !important; }
+}

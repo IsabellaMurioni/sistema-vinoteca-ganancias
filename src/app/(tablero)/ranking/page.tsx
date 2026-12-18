@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Boxes, Crown, Package, TrendingUp, type LucideIcon } from "lucide-react";
+import { Boxes, Crown, Package, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import { Encabezado } from "@/components/encabezado";
 import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Variacion } from "@/components/variacion";
@@ -55,7 +55,7 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
 
   const top = productos.slice(0, 10);
   const maxUnidades = Math.max(1, ...top.map((x) => x.unidades));
-  const masGanancia = [...productos].filter((x) => x.ganancia !== null).sort((a, b) => (b.ganancia ?? 0) - (a.ganancia ?? 0)).slice(0, 5);
+  const masGanancia = [...productos].filter((x) => x.ganancia !== null).sort((a, b) => (b.ganancia ?? 0) - (a.ganancia ?? 0)).slice(0, 7);
   const maxGanancia = Math.max(1, ...masGanancia.map((x) => x.ganancia ?? 0));
   const puestoAnterior = new Map((anteriores ?? []).map((x, i) => [x.codigo, i + 1]));
   const lider = productos[0];
@@ -92,8 +92,8 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
 
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map(({ titulo, valor, actual, previo, fondo, icono: Icono, nota }) => (
-          <div key={titulo} className={`relative isolate flex min-h-[170px] flex-col overflow-hidden rounded-[24px] p-6 ${fondo}`}>
+        {kpis.map(({ titulo, valor, actual, previo, fondo, icono: Icono, nota }, i) => (
+          <div key={titulo} className={`anim-aparecer relative isolate flex min-h-[170px] flex-col overflow-hidden rounded-[24px] p-6 ${fondo}`} style={{ animationDelay: `${i * 80}ms` }}>
             {LUCES[fondo] && <Luces colores={LUCES[fondo]} />}
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm font-semibold text-[#4a5361]">{titulo}</p>
@@ -115,34 +115,52 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
         <section className="mt-12">
           <h2 className="mb-1 text-[22px] font-extrabold tracking-tight">Podio · {p.nombre}</h2>
           <p className="mb-5 text-sm font-semibold text-gris">Los tres productos más vendidos por unidades.</p>
-          <div className="relative isolate overflow-hidden rounded-[30px] bg-[#111113] px-6 pb-8 pt-10 text-white">
-            <Luces colores={["rgba(242,215,122,0.45)", "rgba(255,255,255,0.18)", "rgba(156,200,236,0.35)"]} />
+          <div className="relative isolate overflow-hidden rounded-[30px] bg-[#0f0f12] px-4 pt-10 text-white sm:px-10">
+            <Luces colores={["rgba(242,215,122,0.35)", "rgba(255,255,255,0.12)", "rgba(156,200,236,0.28)"]} />
             <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-            <div className="grid grid-cols-3 items-end gap-3 sm:gap-6">
+            <div className="anim-brillo pointer-events-none absolute left-1/2 top-[8%] -z-10 h-[340px] w-[340px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(242,215,122,0.28),transparent_65%)]" />
+            <div className="mx-auto grid max-w-[820px] grid-cols-3 items-end">
               {podio.map((x) => {
                 const puesto = productos.indexOf(x) + 1;
-                const medalla = puesto === 1 ? "from-[#f7e08f] to-[#c99a2e] text-[#4a3500]" : puesto === 2 ? "from-[#f1f3f6] to-[#a9b0bb] text-[#2c323b]" : "from-[#f3c8a0] to-[#b9733c] text-[#3d2208]";
-                const alto = puesto === 1 ? 250 : 200;
+                const estilo = {
+                  1: { botella: 210, bloque: 184, demora: 450, numero: "from-[#fff3c4] via-[#f2d77a] to-[#b8862a]", tapa: "from-[#f7e7a8]/70 to-[#f2d77a]/15" },
+                  2: { botella: 170, bloque: 146, demora: 150, numero: "from-white via-[#d9dde4] to-[#8a929e]", tapa: "from-white/45 to-white/10" },
+                  3: { botella: 150, bloque: 118, demora: 300, numero: "from-[#ffe1c4] via-[#e9a877] to-[#a35f2b]", tapa: "from-[#f0c9a6]/55 to-[#f0c9a6]/10" },
+                }[puesto as 1 | 2 | 3];
                 return (
-                  <div key={x.codigo} className="flex flex-col items-center text-center">
-                    <div className="relative flex items-end justify-center" style={{ height: 260 }}>
-                      <div className={`absolute bottom-2 h-10 w-[70%] rounded-[50%] blur-2xl ${puesto === 1 ? "bg-[#f2d77a]/40" : "bg-white/15"}`} />
-                      <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={alto} oscuro />
+                  <div key={x.codigo} className={`flex min-w-0 flex-col items-center ${puesto === 1 ? "z-10" : ""}`}>
+                    <div className="anim-aparecer flex flex-col items-center px-1 text-center" style={{ animationDelay: `${estilo.demora + 250}ms` }}>
+                      {puesto === 1 && <Trophy size={26} strokeWidth={1.8} className="mb-2 text-[#f2d77a] drop-shadow-[0_0_12px_rgba(242,215,122,0.6)]" />}
+                      <div className="anim-flotar relative flex items-end justify-center" style={{ height: estilo.botella, animationDelay: `${puesto * 0.7}s` }}>
+                        <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={estilo.botella} oscuro />
+                      </div>
+                      <div className="mt-1 h-3 w-[46%] rounded-[50%] bg-black/70 blur-md" />
+                      <p className="mt-3 line-clamp-2 min-h-[2.5em] max-w-[200px] text-[14px] font-bold leading-tight sm:text-[16px]">{x.producto}</p>
+                      <span className="mt-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1 text-xs font-bold tabular-nums backdrop-blur">
+                        {x.unidades.toLocaleString("es-AR")} unidades
+                      </span>
                     </div>
-                    <span className={`-mt-3 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-b text-sm font-extrabold shadow-lg ${medalla}`}>{puesto}</span>
-                    <p className="mt-3 line-clamp-2 text-[15px] font-extrabold leading-tight sm:text-[17px]">{x.producto}</p>
-                    <p className="mt-1 text-[26px] font-extrabold leading-none tracking-tight sm:text-[30px]">
-                      {x.unidades.toLocaleString("es-AR")}
-                      <span className="ml-1 text-xs font-semibold text-white/50">unidades</span>
-                    </p>
-                    <p className="mt-2 text-xs font-semibold text-white/55">
-                      {pesos(x.ventas)}
-                      {x.margen !== null ? ` · margen ${porcentaje(x.margen)}` : ""}
-                    </p>
+                    <div className="anim-subir mt-5 w-full" style={{ animationDelay: `${estilo.demora}ms` }}>
+                      <div
+                        className={`h-[14px] w-full bg-gradient-to-b ${estilo.tapa}`}
+                        style={{ clipPath: "polygon(7% 0, 93% 0, 100% 100%, 0 100%)" }}
+                      />
+                      <div
+                        className={`flex w-full flex-col items-center border-x border-white/[0.06] bg-gradient-to-b ${puesto === 1 ? "from-[#3b3a40] to-[#16161a]" : "from-[#2c2d33] to-[#141418]"} pt-3`}
+                        style={{ height: estilo.bloque }}
+                      >
+                        <span className={`bg-gradient-to-b ${estilo.numero} bg-clip-text text-[52px] font-extrabold leading-none text-transparent sm:text-[64px]`}>{puesto}</span>
+                        <span className="mt-1 hidden text-[11px] font-semibold tabular-nums text-white/45 sm:block">
+                          {pesos(x.ventas)}
+                          {x.margen !== null ? ` · ${porcentaje(x.margen)}` : ""}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 );
               })}
             </div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#0f0f12] to-transparent" />
           </div>
         </section>
       )}
@@ -151,37 +169,49 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
         {/* Top 10 */}
         <section>
           <h2 className="mb-1 text-[22px] font-extrabold tracking-tight">Los 10 más vendidos</h2>
-          <p className="mb-5 text-sm font-semibold text-gris">Por unidades{p.anterior ? `, con el puesto que tenían en ${p.anterior.nombre}` : ""}.</p>
-          <div className="rounded-[24px] bg-pill p-5 sm:p-6">
+          <p className="mb-5 text-sm font-semibold text-gris">Por unidades{p.anterior ? `, con el cambio de puesto contra ${p.anterior.nombre}` : ""}.</p>
+          <div className="rounded-[24px] bg-pill p-2.5">
             {top.length === 0 ? (
               <p className="py-10 text-center text-sm font-semibold text-gris">No hubo ventas en este período.</p>
             ) : (
-              <ol className="space-y-4">
+              <ol className="space-y-1.5">
                 {top.map((x, i) => {
                   const antes = puestoAnterior.get(x.codigo);
+                  const cambio = !antes ? null : antes - (i + 1);
                   return (
-                    <li key={x.codigo} className="flex items-center gap-4">
-                      <span className="w-5 shrink-0 text-right text-sm font-extrabold text-gris">{i + 1}</span>
-                      <span className="flex h-14 w-9 shrink-0 items-center justify-center">
-                        <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={54} />
+                    <li
+                      key={x.codigo}
+                      className="anim-aparecer flex items-center gap-3 rounded-[18px] bg-white px-3 py-2.5 transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] sm:gap-4"
+                      style={{ animationDelay: `${i * 60}ms` }}
+                    >
+                      <span
+                        className={`w-6 shrink-0 text-center text-[15px] font-extrabold tabular-nums ${i === 0 ? "text-[#c99a2e]" : i === 1 ? "text-[#8a929e]" : i === 2 ? "text-[#b9733c]" : "text-black/25"}`}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-pill">
+                        <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={46} />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-3">
-                          <p className="min-w-0 truncate font-bold">{x.producto}</p>
-                          <p className="whitespace-nowrap text-sm font-extrabold tabular-nums">
+                          <p className="min-w-0 truncate text-[15px] font-bold">{x.producto}</p>
+                          <p className="whitespace-nowrap text-[15px] font-extrabold tabular-nums">
                             {x.unidades.toLocaleString("es-AR")} <span className="text-xs font-semibold text-gris">u.</span>
                           </p>
                         </div>
-                        <div className="mt-1.5 flex items-center gap-3">
-                          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white">
-                            <div className="h-full rounded-full bg-[#9cc8ec]" style={{ width: `${(x.unidades / maxUnidades) * 100}%` }} />
+                        <div className="mt-2 flex items-center gap-3">
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-pill">
+                            <div
+                              className="anim-crecer h-full rounded-full bg-gradient-to-r from-[#9cc8ec] to-[#5f9fdb]"
+                              style={{ width: `${(x.unidades / maxUnidades) * 100}%`, animationDelay: `${200 + i * 60}ms` }}
+                            />
                           </div>
-                          <span className="w-[92px] whitespace-nowrap text-right text-xs font-semibold tabular-nums text-[#5b6472]">{pesos(x.ventas)}</span>
+                          <span className="w-[86px] whitespace-nowrap text-right text-xs font-semibold tabular-nums text-[#5b6472]">{pesos(x.ventas)}</span>
                           {p.anterior && (
                             <span
-                              className={`w-[62px] whitespace-nowrap text-right text-[11px] font-bold ${!antes ? "text-[#3f86c9]" : antes > i + 1 ? "text-gana" : antes < i + 1 ? "text-pierde" : "text-gris"}`}
+                              className={`flex h-6 w-[46px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${cambio === null ? "bg-[#e8f1fb] text-[#3f86c9]" : cambio > 0 ? "bg-[#e4f5ea] text-gana" : cambio < 0 ? "bg-[#fdeceb] text-pierde" : "bg-pill text-gris"}`}
                             >
-                              {!antes ? "nuevo" : antes === i + 1 ? "=" : antes > i + 1 ? `▲ ${antes - i - 1}` : `▼ ${i + 1 - antes}`}
+                              {cambio === null ? "nuevo" : cambio === 0 ? "=" : cambio > 0 ? `▲ ${cambio}` : `▼ ${-cambio}`}
                             </span>
                           )}
                         </div>
@@ -198,28 +228,33 @@ async function Ranking({ searchParams }: { searchParams: PageProps<"/ranking">["
         <section>
           <h2 className="mb-1 text-[22px] font-extrabold tracking-tight">Los que más ganancia dejan</h2>
           <p className="mb-5 text-sm font-semibold text-gris">Lo cobrado menos el costo de cada unidad.</p>
-          <div className="relative isolate overflow-hidden rounded-[24px] bg-[#161618] p-6 text-white">
-            <Luces colores={["rgba(88,214,141,0.55)", "rgba(255,255,255,0.25)", "rgba(52,168,108,0.45)"]} />
-            <ol className="space-y-5">
+          <div className="relative isolate overflow-hidden rounded-[24px] bg-[#111113] p-2.5 text-white">
+            <Luces colores={["rgba(88,214,141,0.45)", "rgba(255,255,255,0.18)", "rgba(52,168,108,0.4)"]} />
+            <ol className="space-y-1.5">
               {masGanancia.map((x, i) => (
-                <li key={x.codigo} className="flex items-center gap-4">
-                  <span className="flex h-14 w-9 shrink-0 items-center justify-center">
-                    <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={54} oscuro />
+                <li
+                  key={x.codigo}
+                  className="anim-aparecer flex items-center gap-3 rounded-[18px] border border-white/[0.06] bg-white/[0.04] px-3 py-2.5 backdrop-blur-sm sm:gap-4"
+                  style={{ animationDelay: `${i * 70}ms` }}
+                >
+                  <span className="w-5 shrink-0 text-center text-[15px] font-extrabold tabular-nums text-white/35">{i + 1}</span>
+                  <span className="flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/[0.06]">
+                    <Botella codigo={x.codigo} nombre={x.producto} conImagen={fotos.has(x.codigo)} alto={46} oscuro />
                   </span>
                   <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 truncate font-bold">
-                      <span className="mr-2 text-white/40">{i + 1}</span>
-                      {x.producto}
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="min-w-0 truncate text-[15px] font-bold">{x.producto}</p>
+                      <p className="whitespace-nowrap text-[15px] font-extrabold tabular-nums text-[#8fe0ad]">{pesos(x.ganancia ?? 0)}</p>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="anim-crecer h-full rounded-full bg-gradient-to-r from-[#34a86c] to-[#7fe3a6]"
+                        style={{ width: `${((x.ganancia ?? 0) / maxGanancia) * 100}%`, animationDelay: `${250 + i * 70}ms` }}
+                      />
+                    </div>
+                    <p className="mt-1.5 text-xs font-semibold text-white/50">
+                      Margen {x.margen === null ? "—" : porcentaje(x.margen)} · {x.unidades.toLocaleString("es-AR")} unidades
                     </p>
-                    <p className="whitespace-nowrap font-extrabold tabular-nums text-[#8fe0ad]">{pesos(x.ganancia ?? 0)}</p>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
-                    <div className="h-full rounded-full bg-[#58d68d]" style={{ width: `${((x.ganancia ?? 0) / maxGanancia) * 100}%` }} />
-                  </div>
-                  <p className="mt-1 text-xs font-semibold text-white/50">
-                    Margen {x.margen === null ? "—" : porcentaje(x.margen)} · {x.unidades.toLocaleString("es-AR")} unidades
-                  </p>
                   </div>
                 </li>
               ))}
