@@ -1,15 +1,9 @@
-import "server-only";
-import fs from "node:fs";
-import path from "node:path";
+/**
+ * Códigos de producto que tienen foto en public/vinos (archivo <CÓDIGO>.webp).
+ * Al agregar una foto nueva, sumar su código acá (en Vercel no se puede listar la carpeta).
+ */
+const CODIGOS_CON_FOTO = ["DB", "DR", "ESPF", "ESPM", "GR", "GRT", "JER", "MALF", "MAR", "MIS", "MOS", "NEB", "OPO", "PAT", "RESMAD"];
 
-/** Códigos de producto que tienen foto en public/vinos (archivo <CÓDIGO>.webp). */
 export function codigosConImagen(): string[] {
-  try {
-    return fs
-      .readdirSync(path.join(process.cwd(), "public", "vinos"))
-      .filter((f) => f.endsWith(".webp"))
-      .map((f) => f.slice(0, -5));
-  } catch {
-    return [];
-  }
+  return CODIGOS_CON_FOTO;
 }
